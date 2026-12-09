@@ -28,6 +28,8 @@
   --warn-bg: #fef0cf;
   --warn-bar: #f59e0b;
   --low-bar: #dc2626;
+  --info: #0a47c9;
+  --info-bg: #d8eaff;
 
   --shadow: 0 1px 3px rgb(0 0 0 / 10%), 0 1px 2px rgb(0 0 0 / 6%);
   --radius-lg: 14px;
@@ -55,13 +57,13 @@
 }
 
 .attendance-page button,
-.attendance-page input,
-.attendance-page select {
+.attendance-page input {
   font-family: inherit;
 }
 
+/* keyboard focus ring in the theme colour (no blue anywhere) */
 .attendance-page :focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
@@ -117,11 +119,36 @@
   gap: 12px;
 }
 
-/* shared select look */
-.att-select {
+/* =========================================
+   CUSTOM DROPDOWN
+   Replaces the native <select> so the hover
+   colour follows the theme instead of blue.
+========================================= */
+
+.att-dropdown {
+  position: relative;
+}
+
+/* All Batches + All Courses share one fixed size */
+.att-header-filters .att-dropdown {
+  flex: 0 0 180px;
+  width: 180px;
+}
+
+.records-controls .att-dropdown {
+  width: 170px;
+}
+
+.att-dropdown-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
   min-height: 38px;
   padding: 8px 12px;
   color: var(--text);
+  text-align: left;
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
@@ -129,14 +156,63 @@
   cursor: pointer;
 }
 
-.att-select:hover {
+.att-dropdown-btn:hover,
+.att-dropdown-btn[aria-expanded="true"] {
   border-color: var(--brand);
 }
 
-/* All Batches + All Courses share one fixed size */
-.att-header-filters .att-select {
-  flex: 0 0 180px;
-  width: 180px;
+.att-dropdown-btn:focus-visible {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgb(255 139 34 / 22%);
+}
+
+.att-dropdown-btn svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.att-dropdown-btn[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.att-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  min-width: 100%;
+  max-height: 260px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+}
+
+.att-dropdown-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.att-dropdown-option.is-active {
+  background: var(--brand-tint);
+}
+
+.att-dropdown-option.is-selected {
+  color: #c25a00;
+  font-weight: 600;
 }
 
 /* =========================================
@@ -283,7 +359,7 @@
 /* =========================================
    CONTENT GRID
    narrow: one column
-   wide:   chart left, subjects right
+   wide:   chart left, breakdown right
 ========================================= */
 
 .att-grid {
@@ -393,7 +469,7 @@
 }
 
 /* =========================================
-   SUBJECT-WISE
+   COURSE-WISE / BATCH-WISE BREAKDOWN
 ========================================= */
 
 .subject-list {
@@ -461,11 +537,13 @@
 
 /* =========================================
    RECORDS: TOOLBAR + TABLE
+   overflow stays visible so the month dropdown
+   is never clipped by the card.
 ========================================= */
 
 .records-card {
   padding: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .records-toolbar {
@@ -537,17 +615,25 @@
   border-radius: 10px;
 }
 
-.att-table-search:focus-within {
-  border-color: var(--brand);
-}
-
 .att-table-search input {
-  width: 150px;
+  width: 170px;
   color: var(--text);
   background: transparent;
   border: none;
   outline: none;
   font-size: 14px;
+}
+
+/* no blue ring inside the box; the whole box turns orange instead */
+.att-table-search input:focus,
+.att-table-search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.att-table-search:focus-within {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgb(255 139 34 / 22%);
 }
 
 .records-table-wrapper {
@@ -601,10 +687,30 @@
 }
 
 .att-table-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 20px;
   color: var(--text-muted);
   border-top: 1px solid var(--border);
   font-size: 13px;
+}
+
+.att-more-btn {
+  padding: 7px 16px;
+  color: #c25a00;
+  background: var(--surface);
+  border: 1px solid var(--brand);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.att-more-btn:hover {
+  background: #fff5eb;
 }
 
 /* status pill (same shape as My Batch .class-status) */
@@ -632,9 +738,19 @@
   background: var(--good-bg);
 }
 
+.status-late {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
+
 .status-absent {
   color: var(--bad);
   background: var(--bad-bg);
+}
+
+.status-leave {
+  color: var(--info);
+  background: var(--info-bg);
 }
 
 /* =========================================
@@ -683,7 +799,7 @@
   }
 
   /* both filters stay the same size, filling the row */
-  .att-header-filters .att-select {
+  .att-header-filters .att-dropdown {
     flex: 1 1 100%;
     width: 100%;
   }
@@ -725,7 +841,7 @@
   }
 
   .records-controls,
-  .records-controls .att-select,
+  .records-controls .att-dropdown,
   .att-table-search,
   .att-filter-tabs {
     width: 100%;
