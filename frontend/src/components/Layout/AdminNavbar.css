@@ -18,12 +18,18 @@
 
 /* ---------- search ---------- */
 
+.admin-navbar-search-wrap {
+  position: relative;
+  flex: 1;
+  max-width: 480px;
+  min-width: 0;
+}
+
 .admin-navbar-search {
   display: flex;
   align-items: center;
   gap: 12px;
-  flex: 1;
-  max-width: 480px;
+  width: 100%;
   min-width: 0;
   padding: 10px 16px;
   color: #514238;
@@ -52,6 +58,118 @@
 
 .admin-navbar-search input::placeholder {
   color: #7a6a5e;
+}
+
+.admin-navbar-clear {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 2px;
+  color: #514238;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.admin-navbar-clear:hover {
+  background: #f1dcc7;
+}
+
+.admin-navbar-clear:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+/* results list under the search box */
+.admin-search-results {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 950;
+  max-height: min(420px, calc(100vh - 100px));
+  padding: 8px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #e3e0db;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 18%);
+}
+
+.admin-search-empty {
+  margin: 0;
+  padding: 18px 12px;
+  color: #5a5a5a;
+  font-size: 13px;
+  text-align: center;
+}
+
+.admin-search-group + .admin-search-group {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #eee;
+}
+
+.admin-search-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 8px;
+  color: #a2530f;
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.admin-search-group-head button {
+  padding: 2px 4px;
+  color: #c25a00;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.admin-search-group-head button:hover {
+  text-decoration: underline;
+}
+
+.admin-search-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px;
+  color: #171717;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-search-item small {
+  color: #5a5a5a;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.admin-search-item:hover,
+.admin-search-item:focus-visible {
+  background: #fff8f0;
+  outline: none;
+}
+
+.admin-search-group-head button:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
 }
 
 /* ---------- right side ---------- */
@@ -125,10 +243,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   color: #fff;
   background: #ff790d;
   border-radius: 50%;
   font-weight: 700;
+}
+
+.navbar-profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .navbar-profile-info h4 {

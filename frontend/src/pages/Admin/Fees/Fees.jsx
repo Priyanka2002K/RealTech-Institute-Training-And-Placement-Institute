@@ -16,37 +16,26 @@ import {
   X,
 } from "lucide-react";
 
+import {
+  dayOffset,
+  logActivity,
+  seedFees,
+  useStoredList,
+} from "../../../services/adminData";
+import { useAdminSearch } from "../../../hooks/useAdminSearch";
+
 import "./Fees.css";
 
 /* ---------------------------------------------------------
    DATA
-   Replace this with your API response (fetch in useEffect).
-   Paid amount, due amount and status are all calculated
-   from the payment history of each student.
+   Fee records come from the shared data layer
+   (services/adminData.js). Paid amount, due amount and
+   status are all calculated from the payment history of
+   each student.
 --------------------------------------------------------- */
-
-const dayOffset = (days) => {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  const p = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-};
 
 const COURSES = ["Btech", "Bcs", "BCA", "MCA", "Bcom"];
 const MODES = ["Cash", "UPI", "Card", "Bank transfer"];
-
-const initialRecords = [
-  { id: "STU001", student: "Rahul Sharma", course: "Btech", batch: "Btech-01", total: 120000, dueDate: dayOffset(12), history: [{ date: dayOffset(-60), amount: 60000, mode: "UPI" }, { date: dayOffset(-20), amount: 30000, mode: "Card" }] },
-  { id: "STU002", student: "Priya Varma", course: "Bcs", batch: "Bcs-01", total: 60000, dueDate: dayOffset(-5), history: [{ date: dayOffset(-70), amount: 20000, mode: "Cash" }] },
-  { id: "STU003", student: "Riya Singh", course: "Btech", batch: "Btech-01", total: 120000, dueDate: dayOffset(20), history: [{ date: dayOffset(-45), amount: 120000, mode: "Bank transfer" }] },
-  { id: "STU004", student: "Neha Patel", course: "Bcs", batch: "Bcs-01", total: 60000, dueDate: dayOffset(7), history: [{ date: dayOffset(-30), amount: 30000, mode: "UPI" }] },
-  { id: "STU005", student: "Amit Gupta", course: "Btech", batch: "Btech-02", total: 120000, dueDate: dayOffset(-12), history: [] },
-  { id: "STU006", student: "Rohit Kumar", course: "Bcs", batch: "Bcs-02", total: 60000, dueDate: dayOffset(15), history: [{ date: dayOffset(-10), amount: 60000, mode: "UPI" }] },
-  { id: "STU007", student: "Rohit Kangne", course: "BCA", batch: "BCA-01", total: 55000, dueDate: dayOffset(4), history: [{ date: dayOffset(-25), amount: 25000, mode: "Cash" }] },
-  { id: "STU008", student: "Anjali Kumar", course: "MCA", batch: "MCA-01", total: 80000, dueDate: dayOffset(30), history: [] },
-  { id: "STU009", student: "Vikas Gupta", course: "Bcom", batch: "Bcom-01", total: 40000, dueDate: dayOffset(-2), history: [{ date: dayOffset(-40), amount: 10000, mode: "Cash" }] },
-  { id: "STU010", student: "Sachin Mehta", course: "BCA", batch: "BCA-01", total: 55000, dueDate: dayOffset(9), history: [{ date: dayOffset(-15), amount: 55000, mode: "Card" }] },
-];
 
 /* ---------------------------------------------------------
    HELPERS
@@ -262,15 +251,21 @@ function RecordDetails({ record, onClose, onPay }) {
 
 function Fees() {
   const navigate = useNavigate();
-  const [records, setRecords] = useState(initialRecords);
+  const [records, setRecords] = useStoredList("fees", seedFees);
+
+  /* the navbar search box and this page's search box share the URL (?q=) */
+  const [search, setSearch] = useAdminSearch();
+
   const [status, setStatus] = useState("All");
   const [course, setCourse] = useState("All");
-  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
   const [viewingId, setViewingId] = useState(null);
   const [payingId, setPayingId] = useState(null);
   const [notice, setNotice] = useState(null);
+
+  /* a new search always starts on the first page */
+  useEffect(() => setPage(1), [search]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -278,7 +273,11 @@ function Fees() {
       (r) =>
         (status === "All" || statusOf(r) === status) &&
         (course === "All" || r.course === course) &&
-        (!q || r.student.toLowerCase().includes(q) || r.id.toLowerCase().includes(q) || r.batch.toLowerCase().includes(q))
+        (!q ||
+          r.student.toLowerCase().includes(q) ||
+          r.id.toLowerCase().includes(q) ||
+          r.batch.toLowerCase().includes(q) ||
+          r.course.toLowerCase().includes(q))
     );
   }, [records, status, course, search]);
 
@@ -307,6 +306,7 @@ function Fees() {
       prev.map((r) => (r.id === id ? { ...r, history: [...r.history, payment] } : r))
     );
     const who = records.find((r) => r.id === id)?.student;
+    logActivity({ type: "fee", title: "Fee payment received", sub: `${who} – ${inr(payment.amount)}` });
     setNotice({ type: "success", text: `${inr(payment.amount)} received from ${who}.` });
     setPayingId(null);
   };
@@ -387,7 +387,7 @@ function Fees() {
                 placeholder="Search by name, student ID or batch"
                 aria-label="Search fee records"
                 value={search}
-                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                onChange={(e) => setSearch(e.target.value)}
               />
             </label>
 
@@ -419,7 +419,11 @@ function Fees() {
               <tbody>
                 {rows.length === 0 && (
                   <tr className="afe-empty-row">
-                    <td colSpan={8}>No fee records match your filters.</td>
+                    <td colSpan={8}>
+                      {search.trim()
+                        ? `No fee records match “${search.trim()}”.`
+                        : "No fee records match your filters."}
+                    </td>
                   </tr>
                 )}
 

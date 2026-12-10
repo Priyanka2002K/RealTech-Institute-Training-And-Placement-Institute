@@ -6,7 +6,6 @@ import {
   ChevronRight,
   CircleCheck,
   Eye,
-  IndianRupee,
   Layers,
   Pencil,
   Plus,
@@ -17,25 +16,21 @@ import {
   X,
 } from "lucide-react";
 
+import {
+  logActivity,
+  seedCourses,
+  useStoredList,
+} from "../../../services/adminData";
+import { useAdminSearch } from "../../../hooks/useAdminSearch";
+
 import "./Courses.css";
 
 /* ---------------------------------------------------------
    DATA
-   Replace this with your API response (fetch in useEffect).
-   Every number on the page is calculated from this list.
+   Courses come from the shared data layer
+   (services/adminData.js). Every number on the page is
+   calculated from this list.
 --------------------------------------------------------- */
-
-const initialCourses = [
-  { id: "CRS001", name: "Btech", code: "BTECH", duration: "4 years", fee: 120000, batches: 2, students: 28, status: "Active", description: "Four-year engineering degree programme with lab work." },
-  { id: "CRS002", name: "Bcs", code: "BCS", duration: "3 years", fee: 60000, batches: 2, students: 24, status: "Active", description: "Bachelor of Computer Science covering core CS subjects." },
-  { id: "CRS003", name: "BCA", code: "BCA", duration: "3 years", fee: 55000, batches: 1, students: 32, status: "Active", description: "Bachelor of Computer Applications for application development." },
-  { id: "CRS004", name: "MCA", code: "MCA", duration: "2 years", fee: 80000, batches: 1, students: 18, status: "Active", description: "Master of Computer Applications with project work." },
-  { id: "CRS005", name: "Bcom", code: "BCOM", duration: "3 years", fee: 40000, batches: 1, students: 22, status: "Inactive", description: "Bachelor of Commerce with accounting and finance." },
-  { id: "CRS006", name: "Python Full Stack", code: "PYFS", duration: "6 months", fee: 25000, batches: 2, students: 40, status: "Active", description: "Python, Django and React from basics to deployment." },
-  { id: "CRS007", name: "Web Development", code: "WEBD", duration: "5 months", fee: 20000, batches: 2, students: 36, status: "Active", description: "HTML, CSS, JavaScript and modern front-end tooling." },
-  { id: "CRS008", name: "Data Analytics", code: "DATA", duration: "4 months", fee: 22000, batches: 1, students: 20, status: "Active", description: "Excel, SQL and Power BI for business analysis." },
-  { id: "CRS009", name: "AI & Machine Learning", code: "AIML", duration: "8 months", fee: 45000, batches: 1, students: 16, status: "Active", description: "Machine learning foundations and applied AI projects." },
-];
 
 /* ---------------------------------------------------------
    HELPERS
@@ -246,8 +241,11 @@ function CourseForm({ initial, list, onSave, onClose }) {
 
 function Courses() {
   const navigate = useNavigate();
-  const [courses, setCourses] = useState(initialCourses);
-  const [search, setSearch] = useState("");
+  const [courses, setCourses] = useStoredList("courses", seedCourses);
+
+  /* the navbar search box and this page's search box share the URL (?q=) */
+  const [search, setSearch] = useAdminSearch();
+
   const [status, setStatus] = useState("All");
   const [duration, setDuration] = useState("All");
   const [page, setPage] = useState(1);
@@ -255,6 +253,9 @@ function Courses() {
   const [viewing, setViewing] = useState(null);
   const [editing, setEditing] = useState(null); // course object, or "new"
   const [notice, setNotice] = useState(null);
+
+  /* a new search always starts on the first page */
+  useEffect(() => setPage(1), [search]);
 
   const durations = useMemo(() => [...new Set(courses.map((c) => c.duration))], [courses]);
 
@@ -267,7 +268,8 @@ function Courses() {
         (!q ||
           c.name.toLowerCase().includes(q) ||
           c.code.toLowerCase().includes(q) ||
-          c.id.toLowerCase().includes(q))
+          c.id.toLowerCase().includes(q) ||
+          c.duration.toLowerCase().includes(q))
     );
   }, [courses, search, status, duration]);
 
@@ -294,6 +296,7 @@ function Courses() {
       setNotice({ type: "success", text: `${data.name} was updated.` });
     } else {
       setCourses((prev) => [{ ...data, id: nextCourseId(prev), batches: 0, students: 0 }, ...prev]);
+      logActivity({ type: "course", title: "New course added", sub: data.name });
       resetFilters();
       setNotice({ type: "success", text: `${data.name} was added.` });
     }
@@ -381,10 +384,7 @@ function Courses() {
                 placeholder="Search by course name, code or ID"
                 aria-label="Search courses"
                 value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setSearch(e.target.value)}
               />
             </label>
 
@@ -425,7 +425,11 @@ function Courses() {
               <tbody>
                 {rows.length === 0 && (
                   <tr className="crs-empty-row">
-                    <td colSpan={7}>No courses match your filters.</td>
+                    <td colSpan={7}>
+                      {search.trim()
+                        ? `No courses match “${search.trim()}”.`
+                        : "No courses match your filters."}
+                    </td>
                   </tr>
                 )}
 

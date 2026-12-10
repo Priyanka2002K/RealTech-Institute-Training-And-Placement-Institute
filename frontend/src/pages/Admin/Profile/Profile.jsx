@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bell,
@@ -15,12 +15,23 @@ import {
   MapPin,
   Phone,
   ShieldCheck,
+  Trash2,
+  Upload,
   User,
   Users,
   X,
 } from "lucide-react";
 
+import { logout } from "../../../services/authService";
+import {
+  fileToAvatar,
+  removePhoto,
+  savePhoto,
+  usePhoto,
+} from "../../../services/profileService";
+
 import "./Profile.css";
+import "./ProfilePhoto.css";
 
 /* ---------------------------------------------------------
    DATA
@@ -70,6 +81,7 @@ const QUICK_LINKS = [
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TABS = ["Profile", "Security", "Preferences"];
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 const formatDate = (iso) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
@@ -78,12 +90,25 @@ const formatDate = (iso) =>
     year: "numeric",
   });
 
-const initials = (name) =>
-  name.trim().split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
-
 /* ---------------------------------------------------------
    SMALL COMPONENTS
 --------------------------------------------------------- */
+
+/* The picture shown when no photo has been uploaded */
+function DefaultAvatar() {
+  return (
+    <svg
+      className="prf-default-avatar"
+      viewBox="0 0 120 120"
+      role="img"
+      aria-label="Default profile picture"
+    >
+      <rect width="120" height="120" fill="#f3e3d3" />
+      <circle cx="60" cy="46" r="20" fill="#d9b99b" />
+      <path d="M20 120c0-26 18-42 40-42s40 16 40 42Z" fill="#d9b99b" />
+    </svg>
+  );
+}
 
 function PasswordField({ label, value, onChange, autoComplete }) {
   const [show, setShow] = useState(false);
@@ -273,14 +298,13 @@ function Profile() {
   const [profile, setProfile] = useState(initialProfile);
   const [prefs, setPrefs] = useState(initialPrefs);
   const [tab, setTab] = useState(TABS[0]);
-  const [photo, setPhoto] = useState(null);
   const [notice, setNotice] = useState(null);
   const fileRef = useRef(null);
 
-  /* release the preview picture when it is replaced or the page closes */
-  useEffect(() => () => photo && URL.revokeObjectURL(photo), [photo]);
+  /* saved photo (null = show the default picture); survives a refresh */
+  const photo = usePhoto();
 
-  const pickPhoto = (e) => {
+  const pickPhoto = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
@@ -288,12 +312,25 @@ function Profile() {
       setNotice({ type: "error", text: "Choose an image file (PNG or JPG)." });
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      setNotice({ type: "error", text: "The picture is larger than 2 MB." });
+    if (file.size > MAX_PHOTO_BYTES) {
+      setNotice({ type: "error", text: "The picture is larger than 5 MB." });
       return;
     }
-    setPhoto(URL.createObjectURL(file));
-    setNotice({ type: "success", text: "Profile picture updated." });
+    try {
+      const dataUrl = await fileToAvatar(file);
+      if (savePhoto(dataUrl)) {
+        setNotice({ type: "success", text: "Profile picture updated." });
+      } else {
+        setNotice({ type: "error", text: "The picture could not be saved. Free up browser storage and try again." });
+      }
+    } catch (err) {
+      setNotice({ type: "error", text: err.message });
+    }
+  };
+
+  const deletePhoto = () => {
+    removePhoto();
+    setNotice({ type: "success", text: "Profile picture removed." });
   };
 
   const saveProfile = (data) => {
@@ -306,7 +343,11 @@ function Profile() {
     setNotice({ type: "success", text: "Preference saved." });
   };
 
-  const logout = () => navigate("/login");
+  /* clear the session first, otherwise the login page sends you back in */
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
 
   return (
     <div className="prf-page">
@@ -322,7 +363,7 @@ function Profile() {
             </div>
           </div>
 
-          <button type="button" className="prf-btn prf-btn-outline prf-btn-danger" onClick={logout}>
+          <button type="button" className="prf-btn prf-btn-outline prf-btn-danger" onClick={handleLogout}>
             <LogOut size={17} />
             Logout
           </button>
@@ -340,14 +381,28 @@ function Profile() {
         <div className="prf-layout">
           <aside className="prf-card prf-summary" aria-label="Account summary">
             <div className="prf-avatar-wrap">
-              <div className="prf-avatar">
-                {photo ? <img src={photo} alt="Your profile" /> : initials(profile.name)}
+              <div className={`prf-avatar ${photo ? "" : "is-default"}`}>
+                {photo ? <img src={photo} alt="Your profile" /> : <DefaultAvatar />}
               </div>
               <button type="button" className="prf-camera" onClick={() => fileRef.current?.click()} aria-label="Change profile picture">
                 <Camera size={16} />
               </button>
               <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickPhoto} />
             </div>
+
+            <div className="prf-photo-actions">
+              <button type="button" className="prf-btn prf-btn-outline prf-btn-small" onClick={() => fileRef.current?.click()}>
+                <Upload size={14} />
+                {photo ? "Change photo" : "Upload photo"}
+              </button>
+              {photo && (
+                <button type="button" className="prf-btn prf-btn-outline prf-btn-danger prf-btn-small" onClick={deletePhoto}>
+                  <Trash2 size={14} />
+                  Remove photo
+                </button>
+              )}
+            </div>
+            {!photo && <p className="prf-photo-hint">PNG or JPG, up to 5 MB.</p>}
 
             <h2>{profile.name}</h2>
             <span className="prf-role">{profile.designation}</span>

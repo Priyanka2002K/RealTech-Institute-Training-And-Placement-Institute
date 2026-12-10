@@ -1,0 +1,25 @@
+/* Extra styles for the profile photo controls (loaded after Profile.css) */
+
+.prf-avatar.is-default {
+  background: #f3e3d3;
+}
+
+.prf-default-avatar {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.prf-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.prf-photo-hint {
+  margin: -6px 0 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+}

@@ -1,5 +1,9 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 
+/* Same approach as the login page: fixed full-viewport container, card
+   height limited to the screen, spacing driven by --g (scales with height).
+   The old negative margins are now calculated from --g so the layout
+   stays balanced at every height. */
 .reg-page {
   --orange: #fd7e14;
   --orange-dark: #e46c07;
@@ -7,11 +11,11 @@
   --ink: #111111;
   --line: #b9b5ae;
 
-  min-height: 100vh;
+  position: fixed;
+  inset: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
+  padding: 16px;
+  overflow-y: auto;
   background: #f4f4f4;
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--ink);
@@ -27,8 +31,12 @@
 .reg-card {
   width: 100%;
   max-width: 1060px;
+  height: min(740px, calc(100vh - 32px));
+  height: min(740px, calc(100dvh - 32px));
+  margin: auto;
   display: grid;
   grid-template-columns: 52fr 48fr;
+  grid-template-rows: minmax(0, 1fr);
   background: var(--cream);
   border-radius: 14px;
   overflow: hidden;
@@ -37,26 +45,29 @@
 
 /* ---------- left ---------- */
 .reg-left {
-  padding: 30px 28px 34px 52px;
+  min-height: 0;
+  min-width: 0;
+  padding: clamp(14px, 3vh, 30px) 28px clamp(14px, 3vh, 34px) 52px;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
 }
 
 .reg-logo {
-  width: 130px;
+  width: clamp(90px, 13vh, 130px);
   height: auto;
   align-self: flex-start;
-  margin-left: -6px;
+  margin: auto 0 0 -6px;
 }
 
 .reg-head {
-  margin: 14px 0 0 44px;
-  padding-bottom: 16px;
+  margin: clamp(6px, 1.4vh, 14px) 0 0 44px;
+  padding-bottom: clamp(8px, 1.6vh, 16px);
   border-bottom: 1px solid var(--line);
 }
 
 .reg-head h1 {
-  margin: 0 0 14px;
+  margin: 0 0 clamp(6px, 1.5vh, 14px);
   font-size: 18px;
   font-weight: 600;
 }
@@ -67,10 +78,11 @@
 }
 
 .reg-form {
-  margin: 28px 0 0 44px;
+  --g: clamp(9px, 2vh, 22px);
+  margin: clamp(12px, 2.6vh, 28px) 0 auto 44px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: var(--g);
 }
 
 .reg-input {
@@ -78,7 +90,7 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 34px;
+  height: clamp(32px, 5vh, 36px);
   padding: 0 14px;
   background: #fff;
   border: 1px solid #d6d3cd;
@@ -137,7 +149,7 @@ input.reg-input {
 }
 
 .reg-label {
-  margin: -6px 0 -12px;
+  margin: calc(var(--g) * -0.3) 0 calc(var(--g) * -0.55);
   font-size: 12.5px;
   font-weight: 700;
 }
@@ -145,7 +157,7 @@ input.reg-input {
 .reg-toggle {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  height: 34px;
+  height: clamp(32px, 5vh, 36px);
   background: #fff;
   border: 1px solid #d6d3cd;
   border-radius: 10px;
@@ -170,13 +182,13 @@ input.reg-input {
 }
 
 .reg-error {
-  margin: -8px 0 -6px;
+  margin: calc(var(--g) * -0.36) 0 calc(var(--g) * -0.27);
   font-size: 12px;
   color: #c0392b;
 }
 
 .reg-submit {
-  height: 38px;
+  height: clamp(34px, 5.4vh, 40px);
   border: 0;
   border-radius: 10px;
   background: var(--orange);
@@ -197,7 +209,7 @@ input.reg-input {
 }
 
 .reg-switch {
-  margin: -12px 0 -8px;
+  margin: calc(var(--g) * -0.55) 0 calc(var(--g) * -0.36);
   font-size: 12px;
 }
 
@@ -214,7 +226,7 @@ input.reg-input {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin: -2px 0 -6px;
+  margin: calc(var(--g) * -0.09) 0 calc(var(--g) * -0.27);
   font-size: 12.5px;
   font-weight: 700;
 }
@@ -232,7 +244,7 @@ input.reg-input {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 32px;
+  height: clamp(30px, 4.6vh, 34px);
   padding: 0 18px;
   background: #fff;
   border: 1px solid #d6d3cd;
@@ -263,11 +275,12 @@ input.reg-input {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
 }
 
 .reg-hero {
   flex: 1;
-  min-height: 420px;
+  min-height: 0;
   position: relative;
   background: #e9e7e4;
   overflow: hidden;
@@ -286,7 +299,7 @@ input.reg-input {
 .reg-features {
   list-style: none;
   margin: 0;
-  padding: 18px 12px 20px;
+  padding: 14px 12px 16px;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   background: var(--cream);
@@ -327,31 +340,40 @@ input.reg-input {
 @media (max-width: 860px) {
   .reg-card {
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
     max-width: 480px;
+    height: auto;
   }
   .reg-right {
     display: none;
   }
   .reg-left {
-    padding: 28px 28px 34px;
+    overflow: visible;
+    padding: clamp(16px, 3vh, 28px) 28px clamp(16px, 3vh, 34px);
   }
   .reg-logo {
     margin-left: 0;
+    margin-top: 0;
+    width: clamp(80px, 12vh, 110px);
   }
   .reg-head,
   .reg-form {
     margin-left: 0;
     margin-right: 0;
   }
+  .reg-form {
+    --g: clamp(8px, 1.8vh, 16px);
+    margin-bottom: 0;
+  }
   .reg-input,
   .reg-toggle {
-    height: 40px;
+    height: 38px;
   }
   .reg-submit {
-    height: 44px;
+    height: 42px;
   }
   .reg-google {
-    height: 40px;
+    height: 38px;
   }
 }
 
@@ -361,7 +383,14 @@ input.reg-input {
     background: var(--cream);
   }
   .reg-card {
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
     border-radius: 0;
     box-shadow: none;
+  }
+  .reg-left {
+    flex: 1;
+    padding: clamp(14px, 3vh, 28px) 22px;
   }
 }

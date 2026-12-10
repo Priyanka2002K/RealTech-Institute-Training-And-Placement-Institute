@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
+  ArrowLeft,
   Bell,
-  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
   ClipboardList,
   Clock,
+  Download,
   Eye,
   FileText,
   Pencil,
@@ -19,42 +20,31 @@ import {
   X,
 } from "lucide-react";
 
+import {
+  dayOffset,
+  logActivity,
+  makeEntries,
+  seedAssignments,
+  useStoredList,
+} from "../../../services/adminData";
+import {
+  buildSubmissionPdf,
+  submissionFileName,
+} from "../../../services/pdfService";
+
 import "./Assignments.css";
+import "./AssignmentsExtras.css";
 
 /* ---------------------------------------------------------
    DATA
-   Replace this with your API response (fetch in useEffect).
-   Each assignment keeps one entry per student, so every
-   count on the page is calculated from these lists.
+   Assignments come from the shared data layer
+   (services/adminData.js). Each assignment keeps one entry
+   per student, so every count on the page is calculated from
+   these lists.
 --------------------------------------------------------- */
 
 const COURSES = ["Python", "Web Development", "Java", "DBMS", "AI & ML"];
 const BATCHES = ["Batch 01", "Batch 02", "Batch 03"];
-const STUDENTS = ["Rahul Sharma", "Priya Varma", "Riya Singh", "Neha Patel", "Amit Gupta", "Rohit Kumar", "Anjali Kumar", "Vikas Gupta"];
-
-const dayOffset = (days) => {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  const p = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-};
-
-/* "S" submitted, "R" reviewed, "P" pending, one letter per student */
-const makeEntries = (pattern) =>
-  STUDENTS.map((name, i) => {
-    const code = pattern[i] || "P";
-    return { name, status: code === "S" ? "Submitted" : code === "R" ? "Reviewed" : "Pending" };
-  });
-
-const initialAssignments = [
-  { id: "AS001", title: "HTML Basics", course: "Web Development", batch: "Batch 01", dueDate: dayOffset(3), maxMarks: 20, status: "Active", description: "Build a personal profile page using semantic HTML.", entries: makeEntries("SSRRSPPP") },
-  { id: "AS002", title: "Python Project", course: "Python", batch: "Batch 01", dueDate: dayOffset(6), maxMarks: 50, status: "Active", description: "Create a command line expense tracker in Python.", entries: makeEntries("SRPPPPPP") },
-  { id: "AS003", title: "Database Design", course: "DBMS", batch: "Batch 02", dueDate: dayOffset(1), maxMarks: 30, status: "Active", description: "Design an ER diagram and tables for a library system.", entries: makeEntries("SSSRRPPP") },
-  { id: "AS004", title: "Java Program", course: "Java", batch: "Batch 03", dueDate: dayOffset(-4), maxMarks: 25, status: "Closed", description: "Write a Java program that uses inheritance and interfaces.", entries: makeEntries("RRRRRRSP") },
-  { id: "AS005", title: "Linear Regression", course: "AI & ML", batch: "Batch 02", dueDate: dayOffset(10), maxMarks: 40, status: "Draft", description: "Fit a linear regression model on the housing dataset.", entries: makeEntries("") },
-  { id: "AS006", title: "CSS Layouts", course: "Web Development", batch: "Batch 02", dueDate: dayOffset(-9), maxMarks: 20, status: "Closed", description: "Recreate a landing page with flexbox and grid.", entries: makeEntries("RRRRRRRR") },
-  { id: "AS007", title: "Loops and Functions", course: "Python", batch: "Batch 03", dueDate: dayOffset(8), maxMarks: 15, status: "Active", description: "Solve ten practice problems on loops and functions.", entries: makeEntries("SPPPPPPP") },
-];
 
 /* ---------------------------------------------------------
    HELPERS
@@ -109,17 +99,18 @@ function Pill({ label }) {
   return <span className={`asg-pill asg-pill-${PILL[label] || "mute"}`}>{label}</span>;
 }
 
-function Modal({ title, onClose, children, wide }) {
+function Modal({ title, onClose, children, wide, className = "", noEsc }) {
   useEffect(() => {
+    if (noEsc) return undefined;
     const onKey = (e) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, noEsc]);
 
   return (
     <div className="asg-modal-overlay" onClick={onClose}>
       <div
-        className={`asg-modal ${wide ? "asg-modal-wide" : ""}`}
+        className={`asg-modal ${wide ? "asg-modal-wide" : ""} ${className}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -169,10 +160,54 @@ function SummaryTiles({ list }) {
   );
 }
 
-function SubmissionsModal({ item, onClose, onReview, onEdit }) {
+/* Shows the submitted PDF of one student for one assignment.
+   If the backend provides entry.fileUrl that file is used; otherwise a PDF
+   is built from the submission record. */
+function PdfViewer({ item, entry, onClose }) {
+  const [url, setUrl] = useState(null);
+  const fileName = entry.fileName || submissionFileName(item, entry);
+
+  useEffect(() => {
+    if (entry.fileUrl) {
+      setUrl(entry.fileUrl);
+      return undefined;
+    }
+    const objectUrl = URL.createObjectURL(buildSubmissionPdf({ assignment: item, entry }));
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [item, entry]);
+
+  return (
+    <Modal title={`${entry.name}: ${item.title}`} onClose={onClose} className="asg-modal-pdf">
+      {url ? (
+        <iframe className="asg-pdf-frame" src={url} title={`Submission by ${entry.name} for ${item.title}`} />
+      ) : (
+        <p className="asg-pdf-note">Preparing the PDF…</p>
+      )}
+      <p className="asg-pdf-note">
+        {fileName} &middot; submitted {entry.submittedOn ? formatDate(entry.submittedOn) : "on an unknown date"}
+      </p>
+      <div className="asg-form-actions">
+        {url && (
+          <>
+            <a className="asg-btn asg-btn-outline" href={url} target="_blank" rel="noreferrer">
+              <Eye size={15} /> Open in new tab
+            </a>
+            <a className="asg-btn asg-btn-outline" href={url} download={fileName}>
+              <Download size={15} /> Download
+            </a>
+          </>
+        )}
+        <button type="button" className="asg-btn" onClick={onClose}>Close</button>
+      </div>
+    </Modal>
+  );
+}
+
+function SubmissionsModal({ item, highlight, onClose, onReview, onEdit, onPdf, noEsc }) {
   const c = counts(item);
   return (
-    <Modal title={item.title} onClose={onClose} wide>
+    <Modal title={item.title} onClose={onClose} wide noEsc={noEsc}>
       <dl className="asg-details">
         <div><dt>Course</dt><dd>{item.course} &middot; {item.batch}</dd></div>
         <div><dt>Due date</dt><dd>{formatDate(item.dueDate)}</dd></div>
@@ -186,13 +221,23 @@ function SubmissionsModal({ item, onClose, onReview, onEdit }) {
       </h4>
       <ul className="asg-entries">
         {item.entries.map((e) => (
-          <li key={e.name}>
-            <span className="asg-main">{e.name}</span>
+          <li key={e.name} className={e.name === highlight ? "is-focus" : ""}>
+            <span>
+              <span className="asg-main">{e.name}</span>
+              {e.submittedOn && <span className="asg-sub">Submitted {formatDate(e.submittedOn)}</span>}
+            </span>
             <Pill label={e.status} />
-            {e.status === "Submitted" ? (
-              <button type="button" className="asg-btn asg-btn-small" onClick={() => onReview(item.id, e.name)}>
-                <Check size={14} /> Mark reviewed
-              </button>
+            {e.status !== "Pending" ? (
+              <span className="asg-entry-actions">
+                <button type="button" className="asg-btn asg-btn-outline asg-btn-small" onClick={() => onPdf(item.id, e.name)}>
+                  <FileText size={14} /> View PDF
+                </button>
+                {e.status === "Submitted" && (
+                  <button type="button" className="asg-btn asg-btn-small" onClick={() => onReview(item.id, e.name)}>
+                    <Check size={14} /> Mark reviewed
+                  </button>
+                )}
+              </span>
             ) : (
               <span className="asg-entries-gap" />
             )}
@@ -294,27 +339,53 @@ function AssignmentForm({ initial, onSave, onClose }) {
 
 function Assignments() {
   const navigate = useNavigate();
-  const [items, setItems] = useState(initialAssignments);
+  const [params, setParams] = useSearchParams();
+  const [items, setItems] = useStoredList("assignments", seedAssignments);
   const [status, setStatus] = useState("All");
   const [course, setCourse] = useState("All");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
   const [viewingId, setViewingId] = useState(null);
+  const [pdf, setPdf] = useState(null); // { id, name }
   const [editing, setEditing] = useState(null); // assignment, or "new"
   const [notice, setNotice] = useState(null);
+
+  /* The dashboard opens this page with ?id=AS001&student=Rahul%20Sharma&view=pdf */
+  const focusId = params.get("id");
+  const focusStudent = params.get("student");
+  const focusView = params.get("view");
+  const focus = focusId ? items.find((a) => a.id === focusId) : null;
+
+  /* when the link names an assignment: open it, and open the student's PDF */
+  useEffect(() => {
+    if (!focusId) return;
+    const target = items.find((a) => a.id === focusId);
+    if (!target) {
+      setNotice({ type: "error", text: `Assignment ${focusId} was not found. Showing all assignments.` });
+      return;
+    }
+    setViewingId(target.id);
+    if (focusView === "pdf" && focusStudent) {
+      const entry = target.entries.find((e) => e.name === focusStudent);
+      if (entry && entry.status !== "Pending") setPdf({ id: target.id, name: entry.name });
+      else setNotice({ type: "error", text: `${focusStudent} has not submitted ${target.title} yet.` });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusId, focusStudent, focusView]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return items
       .filter(
         (a) =>
+          (!focus || a.id === focus.id) &&
           (status === "All" || a.status === status) &&
           (course === "All" || a.course === course) &&
           (!q || a.title.toLowerCase().includes(q) || a.batch.toLowerCase().includes(q) || a.id.toLowerCase().includes(q))
       )
       .sort((a, b) => b.dueDate.localeCompare(a.dueDate));
-  }, [items, status, course, search]);
+  }, [items, focus, status, course, search]);
 
   const countFor = (f) =>
     f === "All" ? items.length : items.filter((a) => a.status === f).length;
@@ -327,6 +398,8 @@ function Assignments() {
   const showingTo = Math.min(start + PAGE_SIZE, visible.length);
 
   const viewing = viewingId ? items.find((a) => a.id === viewingId) : null;
+  const pdfItem = pdf ? items.find((a) => a.id === pdf.id) : null;
+  const pdfEntry = pdfItem ? pdfItem.entries.find((e) => e.name === pdf.name) : null;
 
   const resetFilters = () => {
     setStatus("All");
@@ -335,19 +408,45 @@ function Assignments() {
     setPage(1);
   };
 
+  /* back to the complete list */
+  const showAll = () => {
+    setParams({}, { replace: true });
+    setViewingId(null);
+    setPdf(null);
+    resetFilters();
+  };
+
+  const openPdf = (id, name) => setPdf({ id, name });
+
+  const closePdf = () => {
+    setPdf(null);
+    if (params.get("view")) {
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("view");
+          return next;
+        },
+        { replace: true }
+      );
+    }
+  };
+
   const saveAssignment = (data) => {
     if (editing && editing !== "new") {
       setItems((prev) => prev.map((a) => (a.id === editing.id ? { ...a, ...data } : a)));
       setNotice({ type: "success", text: `${data.title} was updated.` });
     } else {
       setItems((prev) => [{ ...data, id: nextId(prev), entries: makeEntries("") }, ...prev]);
+      logActivity({ type: "assignment", title: "Assignment created", sub: `${data.title} – ${data.course}` });
       resetFilters();
       setNotice({ type: "success", text: `${data.title} was created.` });
     }
     setEditing(null);
   };
 
-  const reviewEntry = (id, name) =>
+  const reviewEntry = (id, name) => {
+    const title = items.find((a) => a.id === id)?.title;
     setItems((prev) =>
       prev.map((a) =>
         a.id === id
@@ -355,10 +454,13 @@ function Assignments() {
           : a
       )
     );
+    logActivity({ type: "assignment", title: "Submission reviewed", sub: `${name} – ${title}` });
+  };
 
   const remove = (item) => {
     if (window.confirm(`Delete “${item.title}”? This cannot be undone.`)) {
       setItems((prev) => prev.filter((a) => a.id !== item.id));
+      if (focusId === item.id) setParams({}, { replace: true });
       setNotice({ type: "success", text: `${item.title} was deleted.` });
     }
   };
@@ -403,6 +505,19 @@ function Assignments() {
             <span>{notice.text}</span>
             <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss message">
               <X size={16} />
+            </button>
+          </div>
+        )}
+
+        {focus && (
+          <div className="asg-focus" role="status">
+            <span>
+              Showing only <strong>{focus.title}</strong> ({focus.id})
+              {focusStudent ? ` · submission by ${focusStudent}` : ""}
+            </span>
+            <button type="button" className="asg-btn asg-btn-outline asg-btn-small" onClick={showAll}>
+              <ArrowLeft size={14} />
+              Show all assignments
             </button>
           </div>
         )}
@@ -476,7 +591,9 @@ function Assignments() {
               <tbody>
                 {rows.length === 0 && (
                   <tr className="asg-empty-row">
-                    <td colSpan={6}>No assignments match your filters.</td>
+                    <td colSpan={6}>
+                      {search.trim() ? `No assignments match “${search.trim()}”.` : "No assignments match your filters."}
+                    </td>
                   </tr>
                 )}
 
@@ -561,11 +678,16 @@ function Assignments() {
       {viewing && (
         <SubmissionsModal
           item={viewing}
+          highlight={focusId === viewing.id ? focusStudent : null}
           onClose={() => setViewingId(null)}
           onReview={reviewEntry}
           onEdit={openEditFromView}
+          onPdf={openPdf}
+          noEsc={Boolean(pdf)}
         />
       )}
+
+      {pdfItem && pdfEntry && <PdfViewer item={pdfItem} entry={pdfEntry} onClose={closePdf} />}
 
       {editing && (
         <AssignmentForm

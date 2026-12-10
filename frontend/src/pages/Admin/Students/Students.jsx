@@ -20,68 +20,26 @@ import {
   X,
 } from "lucide-react";
 
+import {
+  COURSE_BATCHES,
+  isoDaysAgo,
+  logActivity,
+  seedStudents,
+  useStoredList,
+} from "../../../services/adminData";
+import { useAdminSearch } from "../../../hooks/useAdminSearch";
+
 import "./Students.css";
 
 /* ---------------------------------------------------------
    DATA
-   Replace this with your API response (fetch in useEffect).
-   Every number on the page is calculated from this list.
+   Students come from the shared data layer
+   (services/adminData.js). Every number on the page is
+   calculated from this list.
 --------------------------------------------------------- */
-
-const COURSE_BATCHES = {
-  Btech: ["Btech-01", "Btech-02"],
-  Bcs: ["Bcs-01", "Bcs-02"],
-  BCA: ["BCA-01"],
-  MCA: ["MCA-01"],
-  Bcom: ["Bcom-01"],
-};
 
 const COURSES = Object.keys(COURSE_BATCHES);
 const ALL_BATCHES = Object.values(COURSE_BATCHES).flat();
-
-const isoDaysAgo = (days) => {
-  const d = new Date();
-  d.setDate(d.getDate() - days);
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${month}-${day}`;
-};
-
-const seedStudents = [
-  { id: "STU001", name: "Rahul Sharma", email: "rahul@123.com", phone: "6745364532", course: "Btech", batch: "Btech-01", joiningDate: isoDaysAgo(0), status: "Active" },
-  { id: "STU002", name: "Priya Varma", email: "priya@123.com", phone: "5364536456", course: "Bcs", batch: "Bcs-01", joiningDate: isoDaysAgo(0), status: "Active" },
-  { id: "STU003", name: "Riya Singh", email: "riya@123.com", phone: "5364536457", course: "Btech", batch: "Btech-01", joiningDate: "2026-07-24", status: "Active" },
-  { id: "STU004", name: "Neha Patel", email: "neha@123.com", phone: "5364536457", course: "Bcs", batch: "Bcs-01", joiningDate: "2026-05-20", status: "Active" },
-  { id: "STU005", name: "Amit Gupta", email: "amit@123.com", phone: "5364536457", course: "Btech", batch: "Btech-02", joiningDate: "2026-04-28", status: "Active" },
-  { id: "STU006", name: "Rohit Kumar", email: "rohit@123.com", phone: "5364536457", course: "Bcs", batch: "Bcs-02", joiningDate: "2026-07-20", status: "Active" },
-  { id: "STU007", name: "Rohit Kangne", email: "sneha@123.com", phone: "5364536457", course: "Btech", batch: "Btech-02", joiningDate: "2026-07-25", status: "Active" },
-  { id: "STU008", name: "Anjali Kumar", email: "anjali@123.com", phone: "5364536457", course: "Bcs", batch: "Bcs-02", joiningDate: "2026-03-10", status: "Inactive" },
-  { id: "STU009", name: "Vikas Gupta", email: "vikas@123.com", phone: "5364536457", course: "Btech", batch: "Btech-02", joiningDate: "2026-09-14", status: "Active" },
-  { id: "STU010", name: "Sachin Mehta", email: "sachin@123.com", phone: "5364536457", course: "Btech", batch: "Btech-02", joiningDate: "2026-09-23", status: "Active" },
-];
-
-const FIRST_NAMES = ["Aarav", "Diya", "Kabir", "Meera", "Ishaan", "Sneha", "Arjun", "Pooja", "Yash", "Nisha", "Varun", "Tanvi"];
-const LAST_NAMES = ["Joshi", "Patil", "Deshmukh", "Kulkarni", "Shinde", "More", "Jadhav"];
-
-/* Demo data so pagination has something to page through */
-const generatedStudents = Array.from({ length: 38 }, (_, i) => {
-  const course = COURSES[i % COURSES.length];
-  const batches = COURSE_BATCHES[course];
-  const first = FIRST_NAMES[i % FIRST_NAMES.length];
-  const last = LAST_NAMES[i % LAST_NAMES.length];
-  return {
-    id: `STU${String(11 + i).padStart(3, "0")}`,
-    name: `${first} ${last}`,
-    email: `${first}.${last}@123.com`.toLowerCase(),
-    phone: `98${String(10000000 + i * 1234567).slice(0, 8)}`,
-    course,
-    batch: batches[i % batches.length],
-    joiningDate: isoDaysAgo(30 + i * 6),
-    status: i % 8 === 3 ? "Inactive" : "Active",
-  };
-});
-
-const initialStudents = [...seedStudents, ...generatedStudents];
 
 /* ---------------------------------------------------------
    HELPERS
@@ -425,8 +383,11 @@ function StudentForm({ initial, list, onSave, onClose }) {
 --------------------------------------------------------- */
 
 function Students() {
-  const [students, setStudents] = useState(initialStudents);
-  const [search, setSearch] = useState("");
+  const [students, setStudents] = useStoredList("students", seedStudents);
+
+  /* the navbar search box and this page's search box share the URL (?q=) */
+  const [search, setSearch] = useAdminSearch();
+
   const [course, setCourse] = useState("All");
   const [batch, setBatch] = useState("All");
   const [status, setStatus] = useState("All");
@@ -439,6 +400,9 @@ function Students() {
   const [notice, setNotice] = useState(null); // { type, text }
 
   const importRef = useRef(null);
+
+  /* a new search always starts on the first page */
+  useEffect(() => setPage(1), [search]);
 
   /* close the row menu on outside click, scroll or resize */
   useEffect(() => {
@@ -465,6 +429,8 @@ function Students() {
           s.name.toLowerCase().includes(q) ||
           s.id.toLowerCase().includes(q) ||
           s.email.toLowerCase().includes(q) ||
+          s.course.toLowerCase().includes(q) ||
+          s.batch.toLowerCase().includes(q) ||
           s.phone.includes(q.replace(/\D/g, "") || "\u0000"))
     );
     if (!sort.key) return filtered;
@@ -508,6 +474,7 @@ function Students() {
       setNotice({ type: "success", text: `${data.name} was updated.` });
     } else {
       setStudents((prev) => [{ ...data, id: nextStudentId(prev) }, ...prev]);
+      logActivity({ type: "student", title: "New student added", sub: `${data.name} – ${data.batch}` });
       resetFilters();
       setNotice({ type: "success", text: `${data.name} was added.` });
     }
@@ -600,6 +567,11 @@ function Students() {
 
     if (added.length) {
       setStudents(working);
+      logActivity({
+        type: "student",
+        title: "Students imported",
+        sub: `${added.length} ${added.length === 1 ? "student" : "students"} from ${file.name}`,
+      });
       resetFilters();
     }
     setNotice({
@@ -677,10 +649,7 @@ function Students() {
               placeholder="Search by name, student ID, email or phone"
               aria-label="Search students"
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => setSearch(e.target.value)}
             />
           </label>
 
@@ -765,7 +734,11 @@ function Students() {
               <tbody>
                 {rows.length === 0 && (
                   <tr className="st-empty-row">
-                    <td colSpan={COLUMNS.length}>No students match your filters.</td>
+                    <td colSpan={COLUMNS.length}>
+                      {search.trim()
+                        ? `No students match “${search.trim()}”.`
+                        : "No students match your filters."}
+                    </td>
                   </tr>
                 )}
 

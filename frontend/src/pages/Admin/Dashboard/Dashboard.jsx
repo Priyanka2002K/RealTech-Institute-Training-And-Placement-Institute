@@ -18,12 +18,23 @@ import {
   Zap,
 } from "lucide-react";
 
+import {
+  activityInRange,
+  flattenSubmissions,
+  loadActivities,
+  loadList,
+  seedAssignments,
+} from "../../../services/adminData";
+
 import "./Dashboard.css";
+import "./DashboardExtras.css";
 
 /* ---------------------------------------------------------
    DATA
    Replace these with your API response (fetch in useEffect).
-   Every number on the page is calculated from these lists.
+   Activities and submitted assignments come from the shared
+   data layer (services/adminData.js), so they always match
+   what happens on the other admin pages.
 --------------------------------------------------------- */
 
 const attendanceToday = { present: 74, absent: 18, late: 3 };
@@ -46,14 +57,6 @@ const initialTodos = [
 
 const INITIAL_TODO_COUNT = 4;
 
-const activities = [
-  { id: 1, type: "student", title: "New student added", sub: "Rohit Sharma – BCA-01", time: "Today, 10:24 AM" },
-  { id: 2, type: "batch", title: "Batch created", sub: "BCA - Batch 02", time: "Today, 09:45 AM" },
-  { id: 3, type: "assignment", title: "Assignment submitted", sub: "Neha Singh – Web Development", time: "Today, 09:12 AM" },
-  { id: 4, type: "fee", title: "Fee payment received", sub: "Amit Kumar – ₹15,000", time: "Yesterday, 04:32 PM" },
-  { id: 5, type: "course", title: "New course added", sub: "Python Full Stack", time: "Yesterday, 11:20 AM" },
-];
-
 const ACTIVITY_ICONS = {
   student: UserPlus,
   batch: Users,
@@ -61,6 +64,12 @@ const ACTIVITY_ICONS = {
   fee: IndianRupee,
   course: Layers,
 };
+
+const ACTIVITY_RANGES = [
+  { key: "today", label: "Today", empty: "No activity recorded today." },
+  { key: "yesterday", label: "Yesterday", empty: "No activity recorded yesterday." },
+  { key: "week", label: "Last 7 Days", empty: "No activity recorded in the last 7 days." },
+];
 
 const recentTabs = {
   Students: {
@@ -134,12 +143,7 @@ const recentTabs = {
   },
 };
 
-const submittedAssignments = [
-  { id: 1, title: "HTML Basics", course: "Web Development", batch: "WD-01", date: "05 Oct 2026", status: "Submitted" },
-  { id: 2, title: "Python Project", course: "Python", batch: "PY-01", date: "04 Oct 2026", status: "Submitted" },
-  { id: 3, title: "Database Design", course: "DBMS", batch: "DB-01", date: "03 Oct 2026", status: "Pending" },
-  { id: 4, title: "Java Program", course: "Java", batch: "JA-01", date: "02 Oct 2026", status: "Submitted" },
-];
+const SUBMITTED_LIMIT = 5;
 
 /* ---------------------------------------------------------
    HELPERS
@@ -156,6 +160,29 @@ const formatHeaderDate = () => {
     year: "numeric",
   });
   return `${weekday}, ${rest}`;
+};
+
+const formatShortDate = (iso) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+
+const startOfDay = (d) => {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  return x;
+};
+
+/* "Today, 10:24 AM" / "Yesterday, 04:32 PM" / "03 Oct, 02:05 PM" */
+const stampLabel = (iso) => {
+  const d = new Date(iso);
+  const time = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+  const days = Math.round((startOfDay(new Date()) - startOfDay(d)) / 86400000);
+  if (days === 0) return `Today, ${time}`;
+  if (days === 1) return `Yesterday, ${time}`;
+  return `${d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}, ${time}`;
 };
 
 const initials = (name) =>
@@ -177,29 +204,6 @@ const levelFor = (value) => {
 /* ---------------------------------------------------------
    SMALL COMPONENTS
 --------------------------------------------------------- */
-
-function CardHeader({ icon: Icon, title, to, linkLabel = "View All", onLink }) {
-  return (
-    <div className="dash-card-header">
-      <div className="dash-card-title">
-        <span className="dash-card-icon" aria-hidden="true">
-          <Icon size={19} />
-        </span>
-        <h2>{title}</h2>
-      </div>
-
-      {to ? (
-        <Link to={to} className="dash-link">
-          {linkLabel} <ArrowRight size={13} aria-hidden="true" />
-        </Link>
-      ) : (
-        <button type="button" className="dash-link" onClick={onLink}>
-          {linkLabel} <ArrowRight size={13} aria-hidden="true" />
-        </button>
-      )}
-    </div>
-  );
-}
 
 function StatusPill({ status }) {
   return (
@@ -339,6 +343,20 @@ function TodoList() {
 }
 
 function RecentActivity() {
+  /* real activity records, each with its own timestamp */
+  const [records] = useState(() => loadActivities());
+  const [range, setRange] = useState("today"); // today is the default
+
+  const current = ACTIVITY_RANGES.find((r) => r.key === range);
+
+  const visible = useMemo(
+    () =>
+      records
+        .filter((a) => activityInRange(a.at, range))
+        .sort((a, b) => new Date(b.at) - new Date(a.at)),
+    [records, range]
+  );
+
   return (
     <section className="dash-card" aria-labelledby="activity-heading">
       <div className="dash-card-header">
@@ -348,13 +366,30 @@ function RecentActivity() {
           </span>
           <h2 id="activity-heading">Recent Activity</h2>
         </div>
-        <Link to="/admin/notifications" className="dash-link">
-          View All <ArrowRight size={13} aria-hidden="true" />
-        </Link>
+        <div className="dash-card-tools">
+          <select
+            className="dash-filter"
+            aria-label="Filter activity by date"
+            value={range}
+            onChange={(e) => setRange(e.target.value)}
+          >
+            {ACTIVITY_RANGES.map((r) => (
+              <option key={r.key} value={r.key}>{r.label}</option>
+            ))}
+          </select>
+          <Link to="/admin/notifications" className="dash-link">
+            View All <ArrowRight size={13} aria-hidden="true" />
+          </Link>
+        </div>
       </div>
 
-      <ul className="activity-list">
-        {activities.map((a) => {
+      <ul
+        className={`activity-list ${visible.length > 5 ? "is-scroll" : ""}`}
+        aria-live="polite"
+      >
+        {visible.length === 0 && <li className="dash-empty">{current.empty}</li>}
+
+        {visible.map((a) => {
           const Icon = ACTIVITY_ICONS[a.type] || Zap;
           return (
             <li key={a.id} className="activity-item">
@@ -365,7 +400,7 @@ function RecentActivity() {
                 <span className="activity-title">{a.title}</span>
                 <span className="activity-sub">{a.sub}</span>
               </div>
-              <span className="activity-time">{a.time}</span>
+              <span className="activity-time">{stampLabel(a.at)}</span>
             </li>
           );
         })}
@@ -569,6 +604,19 @@ function RecentTable() {
 function SubmittedAssignments() {
   const navigate = useNavigate();
 
+  /* real submissions taken from the same assignment records the
+     Assignments page uses: newest first */
+  const [rows] = useState(() =>
+    flattenSubmissions(loadList("assignments", seedAssignments)).slice(0, SUBMITTED_LIMIT)
+  );
+
+  /* opens the Assignments page with this one assignment selected and
+     this student's submitted PDF showing */
+  const openSubmission = (row) =>
+    navigate(
+      `/admin/assignments?id=${encodeURIComponent(row.assignmentId)}&student=${encodeURIComponent(row.student)}&view=pdf`
+    );
+
   return (
     <section className="dash-card" aria-labelledby="submitted-heading">
       <div className="dash-card-header">
@@ -588,29 +636,37 @@ function SubmittedAssignments() {
           <thead>
             <tr>
               <th scope="col">Title</th>
+              <th scope="col">Student</th>
               <th scope="col">Course</th>
-              <th scope="col">Batch</th>
               <th scope="col">Submitted On</th>
               <th scope="col">Status</th>
               <th scope="col">Action</th>
             </tr>
           </thead>
           <tbody>
-            {submittedAssignments.map((a) => (
-              <tr key={a.id}>
-                <td data-label="Title">{a.title}</td>
-                <td data-label="Course">{a.course}</td>
-                <td data-label="Batch">{a.batch}</td>
-                <td data-label="Submitted On">{a.date}</td>
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={6} className="dash-empty">
+                  No assignments have been submitted yet.
+                </td>
+              </tr>
+            )}
+
+            {rows.map((r) => (
+              <tr key={r.key}>
+                <td data-label="Title">{r.title}</td>
+                <td data-label="Student">{r.student}</td>
+                <td data-label="Course">{r.course}</td>
+                <td data-label="Submitted On">{formatShortDate(r.date)}</td>
                 <td data-label="Status">
-                  <StatusPill status={a.status} />
+                  <StatusPill status={r.status} />
                 </td>
                 <td data-label="Action">
                   <button
                     type="button"
                     className="dash-view-btn"
-                    onClick={() => navigate("/admin/assignments")}
-                    aria-label={`View ${a.title}`}
+                    onClick={() => openSubmission(r)}
+                    aria-label={`View ${r.student}'s submission for ${r.title}`}
                   >
                     <Eye size={14} aria-hidden="true" /> View
                   </button>
