@@ -1,0 +1,808 @@
+/* =========================================
+   STUDENT MY COURSES PAGE
+   Same tokens, spacing and patterns as the other
+   student pages. Responsive rules use container
+   queries so they follow the space left beside
+   the sidebar.
+   FONT: inherited from `body` (Inter, see index.css).
+========================================= */
+
+.mcs-page {
+  --brand: #ff8b22;
+  --brand-hover: #ed7510;
+  --brand-strong: #ff790d;
+  --brand-soft: #ffeadb;
+  --brand-tint: #fff8f0;
+
+  --surface: #ffffff;
+  --text: #171717;
+  --text-muted: #5a5a5a;
+  --border: #e3e0db;
+  --border-strong: #c9c5be;
+
+  --good: #006b2d;
+  --good-bg: #d6f9df;
+  --bad: #b42318;
+  --bad-bg: #fde2e0;
+  --warn: #b45309;
+  --warn-bg: #fef0cf;
+
+  --shadow: 0 1px 3px rgb(0 0 0 / 10%), 0 1px 2px rgb(0 0 0 / 6%);
+  --radius-lg: 14px;
+  --radius-md: 10px;
+
+  padding: 0 0 24px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+
+.mcs-page *,
+.mcs-page *::before,
+.mcs-page *::after {
+  box-sizing: border-box;
+}
+
+.mcs-container {
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  scroll-margin-top: 90px;
+  container-type: inline-size;
+}
+
+.mcs-page button {
+  font-family: inherit;
+}
+
+.mcs-page :focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+/* =========================================
+   HEADER
+========================================= */
+
+.mcs-head {
+  margin-bottom: 18px;
+}
+
+.mcs-head h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 4px;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.mcs-head h1 svg {
+  color: #ef780e;
+}
+
+.mcs-head p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+/* =========================================
+   NOTICE
+========================================= */
+
+.mcs-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mcs-notice button {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 4px;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.mcs-notice-success {
+  color: var(--good);
+  background: var(--good-bg);
+}
+
+.mcs-notice-error {
+  color: var(--bad);
+  background: var(--bad-bg);
+}
+
+/* =========================================
+   COURSE CARDS
+========================================= */
+
+.mcs-courses {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.mcs-course {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  color: inherit;
+  text-align: left;
+  background: var(--surface);
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mcs-course:hover {
+  box-shadow: 0 4px 14px rgb(0 0 0 / 12%);
+}
+
+.mcs-course.is-selected {
+  border-color: var(--brand);
+}
+
+.mcs-course-top {
+  display: flex;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mcs-course-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.mcs-course-info strong {
+  margin-bottom: 2px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.mcs-course-progress,
+.mcs-summary-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mcs-course-progress em,
+.mcs-summary-progress em {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.mcs-course-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-end;
+  margin-top: auto;
+  color: #c25a00;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mcs-course:hover .mcs-course-link {
+  text-decoration: underline;
+}
+
+/* course picture: an icon on a coloured tile */
+.mcs-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 96px;
+  height: 78px;
+  color: #fff;
+  border-radius: 10px;
+}
+
+.mcs-thumb.is-small {
+  width: 84px;
+  height: 66px;
+}
+
+.mcs-thumb-fullstack {
+  background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+}
+
+.mcs-thumb-java {
+  color: #ff9d3d;
+  background: linear-gradient(135deg, #111827, #374151);
+}
+
+.mcs-thumb-python {
+  background: linear-gradient(135deg, #306998, #4b8bbe 55%, #f5c542);
+}
+
+/* progress bar */
+.mcs-bar {
+  display: block;
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  background: #e6e0d8;
+  border-radius: 8px;
+}
+
+.mcs-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+  border-radius: 8px;
+  transition: width 0.3s ease;
+}
+
+/* =========================================
+   DETAIL CARD
+========================================= */
+
+.mcs-detail {
+  padding: 18px 20px 22px;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  scroll-margin-top: 90px;
+}
+
+.mcs-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 4px 2px;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mcs-back:hover {
+  color: var(--brand-hover);
+}
+
+.mcs-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.mcs-side,
+.mcs-main {
+  min-width: 0;
+}
+
+.mcs-summary {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.mcs-summary-text {
+  min-width: 0;
+}
+
+.mcs-summary-text h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.mcs-summary-text p {
+  margin: 0 0 2px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.mcs-summary-progress {
+  margin-bottom: 14px;
+}
+
+.mcs-finished {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  color: var(--good);
+  background: var(--good-bg);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+}
+
+/* modules */
+.mcs-modules {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mcs-module {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  color: var(--text);
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.mcs-module:hover {
+  border-color: var(--brand);
+}
+
+.mcs-module.is-active {
+  background: var(--brand-soft);
+  border-color: #f6c9a3;
+}
+
+.mcs-module-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: #6b7280;
+}
+
+.mcs-module.is-active .mcs-module-icon {
+  color: #c25a00;
+}
+
+.mcs-module-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mcs-module-text strong {
+  font-size: 13px;
+}
+
+.mcs-module.is-active .mcs-module-text strong {
+  color: #c25a00;
+}
+
+.mcs-module-text small {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* stat tiles */
+.mcs-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.mcs-stat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.mcs-stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+.mcs-stat-icon.tone-orange {
+  color: #ef780e;
+  background: var(--brand-soft);
+}
+
+.mcs-stat-icon.tone-green {
+  color: var(--good);
+  background: var(--good-bg);
+}
+
+.mcs-stat-icon.tone-purple {
+  color: #7c3aed;
+  background: #ece3ff;
+}
+
+.mcs-stat-icon.tone-red {
+  color: var(--bad);
+  background: var(--bad-bg);
+}
+
+.mcs-stat-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mcs-stat-text small {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mcs-stat-text strong {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+/* lessons */
+.mcs-lessons-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+
+.mcs-lessons-head h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.mcs-lessons-head span {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.mcs-lessons {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mcs-lesson {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  color: var(--text);
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.mcs-lesson:hover {
+  border-color: var(--brand);
+  background: #fffaf4;
+}
+
+.mcs-lesson.is-progress {
+  background: var(--brand-tint);
+  border-color: #f6c9a3;
+}
+
+.mcs-lesson[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.mcs-lesson[aria-disabled="true"]:hover {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.mcs-lesson-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.mcs-lesson-icon.is-good {
+  color: #fff;
+  background: #12994a;
+}
+
+.mcs-lesson-icon.is-progress {
+  color: #fff;
+  background: var(--brand-strong);
+}
+
+.mcs-lesson-icon.is-mute {
+  color: #6b7280;
+  background: #e8e4de;
+}
+
+.mcs-lesson-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mcs-lesson-text strong {
+  font-size: 14px;
+}
+
+.mcs-lesson-text small {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+/* status pill */
+.mcs-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mcs-pill-good {
+  color: var(--good);
+  background: var(--good-bg);
+}
+
+.mcs-pill-progress {
+  color: #c25a00;
+  background: var(--brand-soft);
+}
+
+.mcs-pill-mute {
+  color: #4a4a4a;
+  background: #e8e4de;
+}
+
+/* buttons */
+.mcs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 18px;
+  color: #fff;
+  background: var(--brand);
+  border: 1px solid var(--brand);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+
+.mcs-btn:hover {
+  background: var(--brand-hover);
+}
+
+.mcs-btn-outline {
+  color: #c25a00;
+  background: var(--surface);
+}
+
+.mcs-btn-outline:hover {
+  background: #fff5eb;
+}
+
+.mcs-btn-block {
+  width: 100%;
+}
+
+.mcs-empty {
+  padding: 40px 16px;
+  color: var(--text-muted);
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+}
+
+/* =========================================
+   LESSON POPUP
+========================================= */
+
+.mcs-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 45%);
+}
+
+.mcs-modal {
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100vh - 32px);
+  padding: 22px;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 25%);
+}
+
+.mcs-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.mcs-modal-header h3 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.mcs-modal-close {
+  display: inline-flex;
+  padding: 6px;
+  color: #444;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.mcs-modal-close:hover {
+  background: #f0f0f0;
+}
+
+.mcs-modal-text {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  color: var(--text-muted);
+  background: var(--brand-tint);
+  border-radius: 10px;
+  line-height: 1.55;
+}
+
+.mcs-details {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.mcs-details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #eee;
+}
+
+.mcs-details > div:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.mcs-details dt {
+  color: var(--text-muted);
+}
+
+.mcs-details dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.mcs-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* =========================================
+   WIDE / TABLET / MOBILE (container queries)
+========================================= */
+
+@container (min-width: 900px) {
+  .mcs-detail-grid {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 1000px) {
+  .mcs-courses {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 700px) {
+  .mcs-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 640px) {
+  .mcs-head h1 {
+    font-size: 22px;
+  }
+
+  .mcs-courses {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mcs-detail {
+    padding: 14px 12px 18px;
+  }
+
+  .mcs-lesson {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+
+  .mcs-lesson .mcs-pill {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+@container (max-width: 360px) {
+  .mcs-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mcs-page * {
+    transition: none !important;
+  }
+}

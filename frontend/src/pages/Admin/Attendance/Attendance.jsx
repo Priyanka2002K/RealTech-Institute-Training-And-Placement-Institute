@@ -47,8 +47,8 @@ const MIN_REQUIRED = 75; // below this = attendance shortage
 const WARN_BELOW = 80; // below this = close to the limit
 const STEP = 10; // records shown at a time
 
-const LEVEL_LABEL = { good: "Good", warn: "Warning", low: "Low" };
-const STATUS_FILTERS = ["All", "Good", "Warning", "Low"];
+const LEVEL_LABEL = { good: "Excellent", warn: "Average", low: "Bad" };
+const STATUS_FILTERS = ["All", "Excellent", "Average", "Bad"];
 const Y_TICKS = [100, 80, 60, 40, 20, 0];
 
 const BATCH_OPTIONS = [
