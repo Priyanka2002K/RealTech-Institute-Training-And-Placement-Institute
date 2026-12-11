@@ -377,9 +377,6 @@ function RecentActivity() {
               <option key={r.key} value={r.key}>{r.label}</option>
             ))}
           </select>
-          <Link to="/admin/notifications" className="dash-link">
-            View All <ArrowRight size={13} aria-hidden="true" />
-          </Link>
         </div>
       </div>
 

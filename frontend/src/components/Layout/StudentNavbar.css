@@ -146,3 +146,16 @@
     display: none;
   }
 }
+.student-navbar-mic {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 4px;
+  color: #514238;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.student-navbar-mic:hover { background: #f1dcc7; }
+.student-navbar-mic.is-listening { color: #fff; background: #ff790d; }
+.student-navbar-mic:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }

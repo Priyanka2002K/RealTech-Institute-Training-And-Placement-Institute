@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search, Bell, ChevronDown } from "lucide-react";
+import { Search, Bell, ChevronDown, Mic } from "lucide-react";
 
 import { getSession } from "../../services/authService";
 import "./StudentNavbar.css";
@@ -32,22 +32,62 @@ const initials = (name) =>
     .slice(0, 2)
     .toUpperCase();
 
+/* Voice search needs the browser's speech API (Chrome, Edge, Safari) */
+const SpeechRecognition =
+  typeof window !== "undefined"
+    ? window.SpeechRecognition || window.webkitSpeechRecognition
+    : null;
+
 function StudentNavbar() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const [missed, setMissed] = useState(false);
+  const [message, setMessage] = useState("");
+  const [listening, setListening] = useState(false);
+  const recognizer = useRef(null);
   const name = getSession()?.name || "Student";
 
-  const handleSearch = (e) => {
-    e.preventDefault();
-    const q = query.trim().toLowerCase();
+  /* finds the page for some text, and opens it */
+  const go = (text) => {
+    const q = text.trim().toLowerCase();
     if (!q) return;
     const target = SEARCH_TARGETS.find((t) =>
       t.words.some((w) => q.includes(w) || (q.length >= 3 && w.startsWith(q)))
     );
     setQuery("");
-    setMissed(!target);
+    setMessage(target ? "" : "No page found. Try classes, fees or assignments");
     if (target) navigate(target.path);
+  };
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    go(query);
+  };
+
+  const toggleVoice = () => {
+    if (!SpeechRecognition) {
+      setMessage("Voice search is not supported in this browser");
+      return;
+    }
+    if (listening) {
+      recognizer.current?.stop();
+      return;
+    }
+    const rec = new SpeechRecognition();
+    rec.lang = "en-IN";
+    rec.interimResults = false;
+    rec.onstart = () => {
+      setListening(true);
+      setMessage("");
+    };
+    rec.onresult = (event) => {
+      const text = event.results[0][0].transcript;
+      setQuery(text);
+      go(text);
+    };
+    rec.onerror = () => setMessage("Could not hear you. Try again");
+    rec.onend = () => setListening(false);
+    recognizer.current = rec;
+    rec.start();
   };
 
   return (
@@ -56,16 +96,23 @@ function StudentNavbar() {
         <Search size={19} aria-hidden="true" />
         <input
           type="search"
-          placeholder={
-            missed ? "No page found. Try classes, fees or assignments" : DEFAULT_PLACEHOLDER
-          }
+          placeholder={listening ? "Listening..." : message || DEFAULT_PLACEHOLDER}
           aria-label="Search your portal"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
-            setMissed(false);
+            setMessage("");
           }}
         />
+        <button
+          type="button"
+          className={`student-navbar-mic ${listening ? "is-listening" : ""}`}
+          onClick={toggleVoice}
+          aria-label={listening ? "Stop voice search" : "Search by voice"}
+          aria-pressed={listening}
+        >
+          <Mic size={17} />
+        </button>
       </form>
 
       <div className="student-navbar-right">
