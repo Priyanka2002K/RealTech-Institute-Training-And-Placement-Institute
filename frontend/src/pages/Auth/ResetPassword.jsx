@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import "./ResetPassword.css";
-import logo from "../../assets/logo.jpg";
+import logo from "../../assets/logo.png";
 import { verifyResetToken, resetPassword } from "../../services/authApi";
 
 const MIN_LENGTH = 8;

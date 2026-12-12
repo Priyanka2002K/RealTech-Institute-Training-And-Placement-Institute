@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 import heroImage from "../../assets/realtech-hero.jpg";
-import logoImage from "../../assets/realtech-logo.jpg";
+import logoImage from "../../assets/logo.png";
 
 import "./Welcome.css";
 

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import "./Login.css";
-import logo from "../../assets/logo.jpg";
+import logo from "../../assets/logo.png";
 import heroImg from "../../assets/login-hero.jpg";
 import { getSession, homeFor, login } from "../../services/authService";
 

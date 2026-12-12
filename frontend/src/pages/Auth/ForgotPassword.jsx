@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./ForgotPassword.css";
-import logo from "../../assets/logo.jpg";
+import logo from "../../assets/logo.png";
 import { requestPasswordReset, IS_MOCK } from "../../services/authApi";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

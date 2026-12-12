@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./Register.css";
-import logo from "../../assets/logo.jpg";
+import logo from "../../assets/logo.png";
 import heroImg from "../../assets/register-hero.jpg";
 
 const LockIcon = () => (

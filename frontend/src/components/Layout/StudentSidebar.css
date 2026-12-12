@@ -179,3 +179,10 @@
     justify-content: center;
   }
 }
+.sidebar-logo-img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
