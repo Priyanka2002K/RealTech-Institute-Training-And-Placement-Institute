@@ -15,8 +15,8 @@ import {
   Mail,
 } from "lucide-react";
 
-import heroImage from "../../assets/realtech-hero.png";
-import logoImage from "../../assets/realtech-logo.png";
+import heroImage from "../../assets/realtech-hero.jpg";
+import logoImage from "../../assets/realtech-logo.jpg";
 
 import "./Welcome.css";
 

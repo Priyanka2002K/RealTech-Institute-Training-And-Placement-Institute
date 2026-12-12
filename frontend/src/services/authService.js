@@ -24,7 +24,7 @@ export function login(email) {
   const session = {
     role,
     email: clean,
-    name: role === "admin" ? "Admin" : "Vaishnavi Sirsale",
+    name: role === "admin" ? "Admin" : "Administrator", // Replace with real name from backend
   };
   localStorage.setItem(KEY, JSON.stringify(session));
   return session;

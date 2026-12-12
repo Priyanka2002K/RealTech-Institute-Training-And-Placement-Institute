@@ -21,6 +21,7 @@ import {
   Presentation,
   ShieldCheck,
   Terminal,
+  User,
   IndianRupee,
   Video,
 } from "lucide-react";
@@ -191,7 +192,9 @@ function ClassCard({ item }) {
         </div>
       </div>
 
-      <p className="sdb-class-meta">Teacher: {item.teacher}</p>
+      <p className="sdb-class-meta">
+        <User size={13} aria-hidden="true" /> {item.teacher}
+      </p>
       <p className="sdb-class-meta">
         <Clock size={13} aria-hidden="true" /> {item.time}
       </p>

@@ -26,15 +26,15 @@ import "./MyProfile.css";
 --------------------------------------------------------- */
 
 const initialProfile = {
-  name: "Vaishnavi Sirsale",
+  name: "Student Name",
   studentId: "STU012",
-  email: "vaishnavi@123.com",
+  email: "student@123.com",
   phone: "9876501234",
   dob: "2004-03-18",
   gender: "Female",
   address: "Pimpri, Pune, Maharashtra",
-  guardianName: "Sunita Sirsale",
-  guardianPhone: "9822012345",
+  guardianName: "Guardian Name",
+  guardianPhone: "9876501234",
 };
 
 const academic = {

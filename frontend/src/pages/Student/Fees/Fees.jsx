@@ -33,7 +33,7 @@ const feeInfo = {
   course: "Data Analysis Using AI",
   batch: "Batch 01",
   studentId: "STU012",
-  student: "Vaishnavi Sirsale",
+  student: "Student Name",
 };
 
 const initialInstallments = [
