@@ -19,10 +19,6 @@ import StudentDashboard from "./pages/Student/Dashboard/Dashboard";
 import StudentProfile from "./pages/Student/MyProfile/MyProfile";
 import StudentCourses from "./pages/Student/MyCourses/MyCourses";
 import MyBatch from "./pages/Student/MyBatch/MyBatch";
-<<<<<<< HEAD
-
-=======
->>>>>>> e2c5335d14ca0114dbcafe53fa4e306af2dea5bb
 import StudentFees from "./pages/Student/Fees/Fees";
 import StudentStudyMaterial from "./pages/Student/StudyMaterial/StudyMaterial";
 import StudentAssignments from "./pages/Student/Assignments/Assignments";
@@ -69,10 +65,6 @@ function App() {
           <Route path="profile" element={<StudentProfile />} />
           <Route path="courses" element={<StudentCourses />} />
           <Route path="my-batch" element={<MyBatch />} />
-<<<<<<< HEAD
-          
-=======
->>>>>>> e2c5335d14ca0114dbcafe53fa4e306af2dea5bb
           <Route path="fees" element={<StudentFees />} />
           <Route path="study-material" element={<StudentStudyMaterial />} />
           <Route path="assignments" element={<StudentAssignments />} />

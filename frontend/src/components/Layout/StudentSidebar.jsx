@@ -13,11 +13,8 @@ const menuItems = [
   { name: "Dashboard", path: "/student/dashboard", icon: LayoutDashboard },
   { name: "My Profile", path: "/student/profile", icon: User },
   { name: "My Courses", path: "/student/courses", icon: GraduationCap },
-<<<<<<< HEAD
-  { name: "My Batches", path: "/student/my-batch", icon: Users },
-=======
+
   { name: "My Batch", path: "/student/my-batch", icon: Users },
->>>>>>> e2c5335d14ca0114dbcafe53fa4e306af2dea5bb
   { name: "Assignments", path: "/student/assignments", icon: ClipboardList },
   { name: "Fees", path: "/student/fees", icon: CreditCard },
   { name: "Study Material", path: "/student/study-material", icon: BookOpen },
