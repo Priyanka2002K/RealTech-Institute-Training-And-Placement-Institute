@@ -1,27 +1,19 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
-  LayoutDashboard,
-  User,
-  GraduationCap,
-  Users,
-  ClipboardList,
-  CreditCard,
-  BookOpen,
-  Bell,
-  LogOut,
+  LayoutDashboard, User, GraduationCap, Users, ClipboardList,
+  CreditCard, BookOpen, Bell, LogOut,
 } from "lucide-react";
 
-import logo from "../../assets/logo.png";
+import logoMark from "../../assets/logo.png";
 import { logout } from "../../services/authService";
 import { initials, useStudentProfile } from "../../services/studentProfileService";
 import "./StudentSidebar.css";
 
-/* every path starts with /student, the same as the routes in App.jsx */
 const menuItems = [
   { name: "Dashboard", path: "/student/dashboard", icon: LayoutDashboard },
   { name: "My Profile", path: "/student/profile", icon: User },
   { name: "My Courses", path: "/student/courses", icon: GraduationCap },
-  { name: "My Batches", path: "/student/my-batch", icon: Users },
+  { name: "My Batch", path: "/student/my-batch", icon: Users },
   { name: "Assignments", path: "/student/assignments", icon: ClipboardList },
   { name: "Fees", path: "/student/fees", icon: CreditCard },
   { name: "Study Material", path: "/student/study-material", icon: BookOpen },
@@ -32,7 +24,6 @@ function StudentSidebar() {
   const navigate = useNavigate();
   const { profile, photo } = useStudentProfile();
 
-  /* clear the session first, otherwise the login page sends you back in */
   const handleLogout = () => {
     logout();
     navigate("/login", { replace: true });
@@ -40,25 +31,15 @@ function StudentSidebar() {
 
   return (
     <aside className="student-sidebar">
-      <Link
-        to="/student/dashboard"
-        className="sidebar-logo"
-        aria-label="Real-Tech, go to dashboard"
-      >
-        <img src={logo} alt="Real-Tech" className="sidebar-logo-img" />
-        <span className="logo-symbol" aria-hidden="true">R</span>
+      <Link to="/student/dashboard" className="sidebar-logo" aria-label="Real-Tech Institute, go to dashboard">
+        <img src={logoMark} alt="" className="sidebar-logo-img" />
+       
       </Link>
 
       <nav className="sidebar-menu" aria-label="Student navigation">
         {menuItems.map(({ name, path, icon: Icon }) => (
-          <NavLink
-            key={path}
-            to={path}
-            title={name}
-            className={({ isActive }) =>
-              `sidebar-link ${isActive ? "active" : ""}`
-            }
-          >
+          <NavLink key={path} to={path} title={name}
+            className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}>
             <Icon size={19} aria-hidden="true" />
             <span>{name}</span>
           </NavLink>
@@ -75,13 +56,7 @@ function StudentSidebar() {
             <p>Student</p>
           </div>
         </Link>
-
-        <button
-          type="button"
-          className="sidebar-link logout-link"
-          title="Logout"
-          onClick={handleLogout}
-        >
+        <button type="button" className="sidebar-link logout-link" title="Logout" onClick={handleLogout}>
           <LogOut size={19} aria-hidden="true" />
           <span>Logout</span>
         </button>
