@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Bell,
   BookOpen,
-  CalendarCheck,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -83,7 +82,7 @@ const EVENT_OFFSETS = [0, 2, 5, 9, 12];
 
 const stats = [
   { key: "classes", label: "Total Classes", Icon: Video, tone: "green", path: "/student/my-batch" },
-  { key: "attendance", label: "Attendance Percentage", Icon: CalendarCheck, tone: "blue", path: "/student/attendance" },
+  { key: "notifications", label: "Unread Notifications", Icon: Bell, tone: "blue", path: "/student/notifications" },
   { key: "assignments", label: "Pending Assignment", Icon: ClipboardList, tone: "orange", path: "/student/assignments" },
   { key: "materials", label: "Study Material", Icon: BookOpen, tone: "purple", path: "/student/study-material" },
 ];
@@ -232,8 +231,8 @@ function ClassCard({ item }) {
   );
 }
 
+/* Display only: the Attendance page is not part of the student panel */
 function AttendanceCard() {
-  const navigate = useNavigate();
   const pct = percentOf(attendance.attended, attendance.total);
   const absent = attendance.total - attendance.attended;
   const size = 96;
@@ -246,9 +245,6 @@ function AttendanceCard() {
     <section className="sdb-card" aria-labelledby="sdb-att">
       <div className="sdb-card-head">
         <h2 id="sdb-att">Attendance</h2>
-        <button type="button" className="sdb-link" onClick={() => navigate("/student/attendance")}>
-          details <ArrowRight size={12} aria-hidden="true" />
-        </button>
       </div>
 
       <div className="sdb-donut" role="img" aria-label={`${pct}% attendance`}>
@@ -452,7 +448,7 @@ function Dashboard() {
 
   const values = {
     classes: String(classes.length).padStart(2, "0"),
-    attendance: `${percentOf(attendance.attended, attendance.total)}%`,
+    notifications: String(notifications.length).padStart(2, "0"),
     assignments: String(pending).padStart(2, "0"),
     materials: String(materials.length).padStart(2, "0"),
   };

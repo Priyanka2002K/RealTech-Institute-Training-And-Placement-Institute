@@ -10,27 +10,29 @@
   min-height: 76px;
   flex-shrink: 0;
 
-  background: #efd9c4;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 28px;
   gap: 20px;
+  padding: 0 28px;
+  background: #efd9c4;
   border-bottom: 1px solid #e4c9af;
   box-sizing: border-box;
 }
 
+/* ---------- search ---------- */
+
 .student-navbar-search {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  width: 390px;
+  max-width: 55%;
+  padding: 9px 12px 9px 16px;
+  color: #514238;
   background: #fff5eb;
   border: 1px solid transparent;
   border-radius: 30px;
-  padding: 11px 16px;
-  width: 390px;
-  max-width: 55%;
-  color: #514238;
 }
 
 .student-navbar-search:focus-within {
@@ -42,83 +44,218 @@
 }
 
 .student-navbar-search input {
-  border: none;
-  outline: none;
-  background: transparent;
   width: 100%;
   min-width: 0;
-  font-size: 13px;
   color: #332b25;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: inherit;
+  font-size: 13px;
 }
 
 .student-navbar-search input::placeholder {
   color: #7a6a5e;
 }
 
+.student-navbar-clear,
+.student-navbar-mic {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 5px;
+  color: #514238;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.student-navbar-clear:hover,
+.student-navbar-mic:hover {
+  background: #f1dcc7;
+}
+
+.student-navbar-mic.is-listening {
+  color: #fff;
+  background: #ff790d;
+}
+
+/* ---------- right side ---------- */
+
 .student-navbar-right {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 20px;
 }
 
 .student-navbar-bell {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 42px;
   height: 42px;
+  color: #30251f;
+  background: #fff5eb;
   border: none;
   border-radius: 50%;
-  background: #fff5eb;
-  display: flex;
-  justify-content: center;
-  align-items: center;
   cursor: pointer;
-  color: #30251f;
 }
 
 .student-navbar-bell:hover {
   background: #f7e6d6;
 }
 
-.student-navbar-dot {
+.student-navbar-badge {
   position: absolute;
-  width: 8px;
-  height: 8px;
-  background: #f47724;
-  border-radius: 50%;
-  top: 8px;
-  right: 9px;
+  top: -3px;
+  right: -3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  color: #fff;
+  background: #ff790d;
+  border: 2px solid #efd9c4;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ---------- profile menu ---------- */
+
+.student-navbar-menu-wrap {
+  position: relative;
 }
 
 .student-navbar-profile {
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 4px 8px 4px 4px;
   color: #30251f;
-  text-decoration: none;
-  border-radius: 10px;
+  font-family: inherit;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 30px;
+  cursor: pointer;
+}
+
+.student-navbar-profile:hover,
+.student-navbar-profile[aria-expanded="true"] {
+  background: #f7e6d6;
 }
 
 .student-navbar-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: #fff5eb;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  color: #fff;
+  background: #ff790d;
+  border-radius: 50%;
   font-size: 12px;
   font-weight: 700;
 }
 
+.student-navbar-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .student-navbar-info h4 {
+  max-width: 140px;
+  margin: 0 0 2px;
+  overflow: hidden;
   font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-navbar-info p {
   margin: 0;
+  color: #76675b;
+  font-size: 11px;
+}
+
+.student-navbar-chevron {
+  transition: transform 0.2s ease;
+}
+
+.student-navbar-profile[aria-expanded="true"] .student-navbar-chevron {
+  transform: rotate(180deg);
+}
+
+.student-navbar-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1100;
+  min-width: 190px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid #e3e0db;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 18%);
+}
+
+.student-navbar-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  color: #171717;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.student-navbar-menu button:hover {
+  background: #fff8f0;
+}
+
+.student-navbar-menu button.is-danger {
+  color: #b42318;
+}
+
+.student-navbar-menu button.is-danger:hover {
+  background: #fde2e0;
+}
+
+/* focus rings */
+.student-navbar-search input:focus-visible {
+  outline: none; /* the whole search box gets the orange border instead */
 }
 
 .student-navbar-bell:focus-visible,
-.student-navbar-profile:focus-visible {
+.student-navbar-profile:focus-visible,
+.student-navbar-mic:focus-visible,
+.student-navbar-clear:focus-visible,
+.student-navbar-menu button:focus-visible {
   outline: 3px solid #1d4ed8;
   outline-offset: 2px;
+}
+
+/* ---------- smaller screens ---------- */
+
+@media (max-width: 768px) {
+  .student-navbar {
+    padding: 0 16px;
+  }
 }
 
 @media (max-width: 600px) {
@@ -128,34 +265,22 @@
   }
 
   .student-navbar-search {
+    flex: 1;
     width: auto;
     max-width: none;
-    flex: 1;
-    padding: 10px;
+    padding-left: 12px;
   }
 
   .student-navbar-search input {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .student-navbar-right {
-    gap: 10px;
+    gap: 8px;
   }
 
-  .student-navbar-info {
+  .student-navbar-info,
+  .student-navbar-chevron {
     display: none;
   }
 }
-.student-navbar-mic {
-  display: inline-flex;
-  flex-shrink: 0;
-  padding: 4px;
-  color: #514238;
-  background: transparent;
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-}
-.student-navbar-mic:hover { background: #f1dcc7; }
-.student-navbar-mic.is-listening { color: #fff; background: #ff790d; }
-.student-navbar-mic:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }

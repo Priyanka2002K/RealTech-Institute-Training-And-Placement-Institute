@@ -1,6 +1,7 @@
 /* Simple session helper. The session lives in localStorage so a page
    refresh keeps you logged in. Replace login() with your real API call:
-   the backend should return the user's role ("admin" or "student"). */
+   the backend should return the user's role ("admin" or "student")
+   and the user's real name. */
 
 const KEY = "realtech_session";
 
@@ -16,6 +17,14 @@ export function getSession() {
 export const homeFor = (role) =>
   role === "admin" ? "/admin/dashboard" : "/student/dashboard";
 
+/* "rahul.sharma@x.com" -> "Rahul Sharma" (temporary, until the backend sends a name) */
+const nameFromEmail = (email) =>
+  email
+    .split("@")[0]
+    .replace(/[._-]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .trim() || "Student";
+
 export function login(email) {
   const clean = email.trim().toLowerCase();
   /* Temporary role check until the backend returns a role:
@@ -24,7 +33,7 @@ export function login(email) {
   const session = {
     role,
     email: clean,
-    name: role === "admin" ? "Admin" : "Administrator", // Replace with real name from backend
+    name: role === "admin" ? "Admin" : nameFromEmail(clean), // replace with real name from backend
   };
   localStorage.setItem(KEY, JSON.stringify(session));
   return session;

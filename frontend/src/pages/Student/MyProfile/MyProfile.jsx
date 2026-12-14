@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Activity,
+  Bell,
   BookOpen,
   CalendarDays,
+  Camera,
   ClipboardList,
   Eye,
   EyeOff,
@@ -13,29 +14,28 @@ import {
   MapPin,
   Pencil,
   Phone,
+  Trash2,
   User,
   Users,
   X,
 } from "lucide-react";
 
+import { fileToAvatar } from "../../../services/profileService";
+import {
+  initials,
+  removePhoto,
+  saveProfile,
+  savePhoto,
+  useStudentProfile,
+} from "../../../services/studentProfileService";
+
 import "./MyProfile.css";
 
 /* ---------------------------------------------------------
    DATA
-   Replace these with your API response (fetch in useEffect).
+   The profile and photo come from services/studentProfileService.js.
+   Replace the academic info and quick stats with your API response.
 --------------------------------------------------------- */
-
-const initialProfile = {
-  name: "Student Name",
-  studentId: "STU012",
-  email: "student@123.com",
-  phone: "9876501234",
-  dob: "2004-03-18",
-  gender: "Female",
-  address: "Pimpri, Pune, Maharashtra",
-  guardianName: "Guardian Name",
-  guardianPhone: "9876501234",
-};
 
 const academic = {
   course: "Data Analysis Using AI",
@@ -46,9 +46,9 @@ const academic = {
 };
 
 const stats = [
-  { Icon: Activity, title: "Attendance", value: "86.7%", note: "This semester", path: null },
   { Icon: ClipboardList, title: "Assignments", value: "3 pending", note: "Open assignments", path: "/student/assignments" },
   { Icon: IndianRupee, title: "Fees due", value: "₹30,000", note: "Pay online", path: "/student/fees" },
+  { Icon: Bell, title: "Notifications", value: "3 unread", note: "See all updates", path: "/student/notifications" },
 ];
 
 /* ---------------------------------------------------------
@@ -56,16 +56,22 @@ const stats = [
 --------------------------------------------------------- */
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
+const todayIso = () => {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
 
 const formatDate = (iso) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
-
-const initials = (name) =>
-  name.trim().split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+  iso
+    ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      })
+    : "Not added";
 
 /* ---------------------------------------------------------
    SMALL COMPONENTS
@@ -91,6 +97,7 @@ function EditModal({ profile, onSave, onClose }) {
     if (!form.name.trim()) return setError("Enter your name.");
     if (!EMAIL_PATTERN.test(form.email.trim())) return setError("Enter a valid email address.");
     if (form.phone.replace(/\D/g, "").length !== 10) return setError("Enter a 10-digit phone number.");
+    if (form.dob && form.dob > todayIso()) return setError("Date of birth cannot be in the future.");
     if (form.guardianPhone && form.guardianPhone.replace(/\D/g, "").length !== 10)
       return setError("Enter a 10-digit guardian phone number or leave it empty.");
     onSave({
@@ -106,7 +113,13 @@ function EditModal({ profile, onSave, onClose }) {
 
   return (
     <div className="spr-modal-overlay" onClick={onClose}>
-      <div className="spr-modal" role="dialog" aria-modal="true" aria-label="Edit profile" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="spr-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Edit profile"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="spr-modal-header">
           <h3>Edit profile</h3>
           <button type="button" className="spr-modal-close" onClick={onClose} aria-label="Close">
@@ -117,7 +130,7 @@ function EditModal({ profile, onSave, onClose }) {
         <form className="spr-form" onSubmit={submit} noValidate>
           <label>
             Full name
-            <input name="name" value={form.name} onChange={change} autoFocus />
+            <input name="name" value={form.name} onChange={change} maxLength={60} autoFocus />
           </label>
           <div className="spr-form-row">
             <label>
@@ -132,7 +145,7 @@ function EditModal({ profile, onSave, onClose }) {
           <div className="spr-form-row">
             <label>
               Date of birth
-              <input name="dob" type="date" value={form.dob} onChange={change} />
+              <input name="dob" type="date" value={form.dob} max={todayIso()} onChange={change} />
             </label>
             <label>
               Gender
@@ -161,7 +174,9 @@ function EditModal({ profile, onSave, onClose }) {
           {error && <p className="spr-form-error" role="alert">{error}</p>}
 
           <div className="spr-form-actions">
-            <button type="button" className="spr-btn spr-btn-outline" onClick={onClose}>Cancel</button>
+            <button type="button" className="spr-btn spr-btn-outline" onClick={onClose}>
+              Cancel
+            </button>
             <button type="submit" className="spr-btn">Save changes</button>
           </div>
         </form>
@@ -176,8 +191,17 @@ function PasswordInput({ label, value, onChange, autoComplete }) {
     <label className="spr-field">
       {label}
       <span className="spr-password">
-        <input type={show ? "text" : "password"} value={value} onChange={onChange} autoComplete={autoComplete} />
-        <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"}>
+        <input
+          type={show ? "text" : "password"}
+          value={value}
+          onChange={onChange}
+          autoComplete={autoComplete}
+        />
+        <button
+          type="button"
+          onClick={() => setShow((s) => !s)}
+          aria-label={show ? "Hide password" : "Show password"}
+        >
           {show ? <EyeOff size={17} /> : <Eye size={17} />}
         </button>
       </span>
@@ -198,6 +222,7 @@ function PasswordCard({ onDone }) {
     e.preventDefault();
     if (!form.current) return setError("Enter your current password.");
     if (form.next.length < 8) return setError("The new password must be at least 8 characters.");
+    if (form.next === form.current) return setError("The new password must be different from the current one.");
     if (form.next !== form.confirm) return setError("Passwords don’t match.");
     // TODO: replace with your API call
     setForm({ current: "", next: "", confirm: "" });
@@ -206,11 +231,27 @@ function PasswordCard({ onDone }) {
 
   return (
     <form className="spr-form" onSubmit={submit} noValidate>
-      <PasswordInput label="Current password" value={form.current} onChange={set("current")} autoComplete="current-password" />
+      <PasswordInput
+        label="Current password"
+        value={form.current}
+        onChange={set("current")}
+        autoComplete="current-password"
+      />
       <div className="spr-form-row">
-        <PasswordInput label="New password" value={form.next} onChange={set("next")} autoComplete="new-password" />
-        <PasswordInput label="Confirm password" value={form.confirm} onChange={set("confirm")} autoComplete="new-password" />
+        <PasswordInput
+          label="New password"
+          value={form.next}
+          onChange={set("next")}
+          autoComplete="new-password"
+        />
+        <PasswordInput
+          label="Confirm password"
+          value={form.confirm}
+          onChange={set("confirm")}
+          autoComplete="new-password"
+        />
       </div>
+      <p className={`spr-hint ${form.next.length >= 8 ? "ok" : ""}`}>At least 8 characters</p>
       {error && <p className="spr-form-error" role="alert">{error}</p>}
       <div className="spr-form-actions">
         <button type="submit" className="spr-btn">Update password</button>
@@ -225,14 +266,53 @@ function PasswordCard({ onDone }) {
 
 function MyProfile() {
   const navigate = useNavigate();
-  const [profile, setProfile] = useState(initialProfile);
+  const { profile, photo } = useStudentProfile();
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState(null);
+  const fileRef = useRef(null);
 
   const save = (data) => {
-    setProfile(data);
-    setEditing(false);
-    setNotice({ type: "success", text: "Your profile was updated." });
+    if (saveProfile(data)) {
+      setEditing(false);
+      setNotice({ type: "success", text: "Your profile was updated." });
+    } else {
+      setNotice({
+        type: "error",
+        text: "Your profile could not be saved. Free up browser storage and try again.",
+      });
+    }
+  };
+
+  const pickPhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setNotice({ type: "error", text: "Choose an image file (PNG or JPG)." });
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      setNotice({ type: "error", text: "The picture is larger than 5 MB." });
+      return;
+    }
+    try {
+      const dataUrl = await fileToAvatar(file);
+      setNotice(
+        savePhoto(dataUrl)
+          ? { type: "success", text: "Profile picture updated." }
+          : {
+              type: "error",
+              text: "The picture could not be saved. Free up browser storage and try again.",
+            }
+      );
+    } catch (err) {
+      setNotice({ type: "error", text: err.message });
+    }
+  };
+
+  const deletePhoto = () => {
+    removePhoto();
+    setNotice({ type: "success", text: "Profile picture removed." });
   };
 
   const personal = [
@@ -240,20 +320,50 @@ function MyProfile() {
     { Icon: Phone, label: "Phone", value: `+91 ${profile.phone}` },
     { Icon: CalendarDays, label: "Date of birth", value: formatDate(profile.dob) },
     { Icon: User, label: "Gender", value: profile.gender },
-    { Icon: MapPin, label: "Address", value: profile.address },
-    { Icon: Users, label: "Guardian", value: profile.guardianName ? `${profile.guardianName}${profile.guardianPhone ? `, +91 ${profile.guardianPhone}` : ""}` : "Not added" },
+    { Icon: MapPin, label: "Address", value: profile.address || "Not added" },
+    {
+      Icon: Users,
+      label: "Guardian",
+      value: profile.guardianName
+        ? `${profile.guardianName}${profile.guardianPhone ? `, +91 ${profile.guardianPhone}` : ""}`
+        : "Not added",
+    },
   ];
 
   return (
     <div className="spr-page">
       <div className="spr-container">
         <header className="spr-banner">
-          <div className="spr-avatar" aria-hidden="true">{initials(profile.name)}</div>
+          <div className="spr-avatar-wrap">
+            <div className="spr-avatar">
+              {photo ? (
+                <img src={photo} alt="Your profile" />
+              ) : (
+                <span aria-hidden="true">{initials(profile.name)}</span>
+              )}
+            </div>
+            <button
+              type="button"
+              className="spr-camera"
+              onClick={() => fileRef.current?.click()}
+              aria-label="Change profile picture"
+            >
+              <Camera size={15} />
+            </button>
+            <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickPhoto} />
+          </div>
+
           <div className="spr-banner-text">
             <h1>{profile.name}</h1>
             <p>{profile.studentId} &middot; {academic.course}</p>
             <span className="spr-pill">{academic.status}</span>
+            {photo && (
+              <button type="button" className="spr-remove-photo" onClick={deletePhoto}>
+                <Trash2 size={13} aria-hidden="true" /> Remove photo
+              </button>
+            )}
           </div>
+
           <button type="button" className="spr-btn" onClick={() => setEditing(true)}>
             <Pencil size={16} />
             Edit Profile
@@ -270,23 +380,23 @@ function MyProfile() {
         )}
 
         <section className="spr-summary" aria-label="Quick summary">
-          {stats.map(({ Icon, title, value, note, path }) => {
-            const body = (
-              <>
-                <span className="spr-tile-icon" aria-hidden="true"><Icon size={24} /></span>
-                <span className="spr-tile-text">
-                  <span className="spr-tile-title">{title}</span>
-                  <strong>{value}</strong>
-                  <span className="spr-tile-note">{note}</span>
-                </span>
-              </>
-            );
-            return path ? (
-              <button key={title} type="button" className="spr-tile is-link" onClick={() => navigate(path)}>{body}</button>
-            ) : (
-              <div key={title} className="spr-tile">{body}</div>
-            );
-          })}
+          {stats.map(({ Icon, title, value, note, path }) => (
+            <button
+              key={title}
+              type="button"
+              className="spr-tile is-link"
+              onClick={() => navigate(path)}
+            >
+              <span className="spr-tile-icon" aria-hidden="true">
+                <Icon size={24} />
+              </span>
+              <span className="spr-tile-text">
+                <span className="spr-tile-title">{title}</span>
+                <strong>{value}</strong>
+                <span className="spr-tile-note">{note}</span>
+              </span>
+            </button>
+          ))}
         </section>
 
         <div className="spr-grid">
@@ -331,12 +441,16 @@ function MyProfile() {
               <span className="spr-card-icon" aria-hidden="true"><Pencil size={19} /></span>
               <h2 id="spr-password">Change Password</h2>
             </div>
-            <PasswordCard onDone={() => setNotice({ type: "success", text: "Your password was updated." })} />
+            <PasswordCard
+              onDone={() => setNotice({ type: "success", text: "Your password was updated." })}
+            />
           </section>
         </div>
       </div>
 
-      {editing && <EditModal profile={profile} onSave={save} onClose={() => setEditing(false)} />}
+      {editing && (
+        <EditModal profile={profile} onSave={save} onClose={() => setEditing(false)} />
+      )}
     </div>
   );
 }
