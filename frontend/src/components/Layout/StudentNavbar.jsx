@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Search, Bell, ChevronDown, Mic } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Bell, ChevronDown, LogOut, Mic, Search, User, X } from "lucide-react";
 
-import { getSession } from "../../services/authService";
+import { logout } from "../../services/authService";
+import { initials, useStudentProfile } from "../../services/studentProfileService";
 import "./StudentNavbar.css";
 
 /* Replace with your API / notification state later */
@@ -14,7 +15,6 @@ const SEARCH_TARGETS = [
   { words: ["profile", "account", "password"], path: "/student/profile" },
   { words: ["course", "subject"], path: "/student/courses" },
   { words: ["batch", "class", "teacher", "meeting", "schedule"], path: "/student/my-batch" },
-  { words: ["attendance"], path: "/student/attendance" },
   { words: ["assignment", "homework", "marks"], path: "/student/assignments" },
   { words: ["fee", "payment", "receipt"], path: "/student/fees" },
   { words: ["material", "study", "notes"], path: "/student/study-material" },
@@ -22,15 +22,6 @@ const SEARCH_TARGETS = [
 ];
 
 const DEFAULT_PLACEHOLDER = "Search classes, teachers, materials...";
-
-const initials = (name) =>
-  name
-    .trim()
-    .split(/\s+/)
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 
 /* Voice search needs the browser's speech API (Chrome, Edge, Safari) */
 const SpeechRecognition =
@@ -40,14 +31,46 @@ const SpeechRecognition =
 
 function StudentNavbar() {
   const navigate = useNavigate();
+  const { profile, photo } = useStudentProfile();
+
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState("");
   const [listening, setListening] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
   const recognizer = useRef(null);
-  const name = getSession()?.name || "Student";
+  const menuRef = useRef(null);
+
+  /* the "not found" hint disappears by itself */
+  useEffect(() => {
+    if (!message) return undefined;
+    const t = setTimeout(() => setMessage(""), 3500);
+    return () => clearTimeout(t);
+  }, [message]);
+
+  /* stop listening when the navbar goes away */
+  useEffect(() => {
+    const ref = recognizer;
+    return () => ref.current?.abort();
+  }, []);
+
+  /* profile menu: close on outside click or Escape */
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const outside = (e) => {
+      if (!menuRef.current?.contains(e.target)) setMenuOpen(false);
+    };
+    const onKey = (e) => e.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("mousedown", outside);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", outside);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
 
   /* finds the page for some text, and opens it */
-  const go = (text) => {
+  const search = (text) => {
     const q = text.trim().toLowerCase();
     if (!q) return;
     const target = SEARCH_TARGETS.find((t) =>
@@ -60,7 +83,7 @@ function StudentNavbar() {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    go(query);
+    search(query);
   };
 
   const toggleVoice = () => {
@@ -82,12 +105,28 @@ function StudentNavbar() {
     rec.onresult = (event) => {
       const text = event.results[0][0].transcript;
       setQuery(text);
-      go(text);
+      search(text);
     };
-    rec.onerror = () => setMessage("Could not hear you. Try again");
+    rec.onerror = (event) =>
+      setMessage(
+        event.error === "not-allowed"
+          ? "Allow microphone access to use voice search"
+          : "Could not hear you. Try again"
+      );
     rec.onend = () => setListening(false);
     recognizer.current = rec;
     rec.start();
+  };
+
+  const openPage = (path) => {
+    setMenuOpen(false);
+    navigate(path);
+  };
+
+  const handleLogout = () => {
+    setMenuOpen(false);
+    logout();
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -95,15 +134,26 @@ function StudentNavbar() {
       <form className="student-navbar-search" onSubmit={handleSearch} role="search">
         <Search size={19} aria-hidden="true" />
         <input
-          type="search"
+          type="text"
           placeholder={listening ? "Listening..." : message || DEFAULT_PLACEHOLDER}
           aria-label="Search your portal"
+          autoComplete="off"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
             setMessage("");
           }}
         />
+        {query && (
+          <button
+            type="button"
+            className="student-navbar-clear"
+            onClick={() => setQuery("")}
+            aria-label="Clear search"
+          >
+            <X size={15} />
+          </button>
+        )}
         <button
           type="button"
           className={`student-navbar-mic ${listening ? "is-listening" : ""}`}
@@ -123,18 +173,43 @@ function StudentNavbar() {
           onClick={() => navigate("/student/notifications")}
         >
           <Bell size={20} />
-          {UNREAD_NOTIFICATIONS > 0 && <span className="student-navbar-dot" />}
+          {UNREAD_NOTIFICATIONS > 0 && (
+            <span className="student-navbar-badge">{UNREAD_NOTIFICATIONS}</span>
+          )}
         </button>
 
-        <Link to="/student/profile" className="student-navbar-profile" aria-label="Open your profile">
-          <div className="student-navbar-avatar">{initials(name)}</div>
+        <div className="student-navbar-menu-wrap" ref={menuRef}>
+          <button
+            type="button"
+            className="student-navbar-profile"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <span className="student-navbar-avatar">
+              {photo ? <img src={photo} alt="" /> : initials(profile.name)}
+            </span>
+            <span className="student-navbar-info">
+              <h4>{profile.name}</h4>
+              <p>Student</p>
+            </span>
+            <ChevronDown size={16} aria-hidden="true" className="student-navbar-chevron" />
+          </button>
 
-          <div className="student-navbar-info">
-            <h4>{name}</h4>
-          </div>
-
-          <ChevronDown size={16} />
-        </Link>
+          {menuOpen && (
+            <div className="student-navbar-menu" role="menu">
+              <button type="button" role="menuitem" onClick={() => openPage("/student/profile")}>
+                <User size={16} aria-hidden="true" /> My Profile
+              </button>
+              <button type="button" role="menuitem" onClick={() => openPage("/student/notifications")}>
+                <Bell size={16} aria-hidden="true" /> Notifications
+              </button>
+              <button type="button" role="menuitem" className="is-danger" onClick={handleLogout}>
+                <LogOut size={16} aria-hidden="true" /> Logout
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

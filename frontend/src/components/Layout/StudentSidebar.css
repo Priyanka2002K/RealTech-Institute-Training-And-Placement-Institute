@@ -8,12 +8,12 @@
   height: 100vh;
   min-height: 100vh;
 
-  background: #efd9c4;
   display: flex;
   flex-direction: column;
-  padding: 22px 14px;
-  box-sizing: border-box;
+  padding: 18px 14px;
+  background: #efd9c4;
   border-right: 1px solid #e4c9af;
+  box-sizing: border-box;
 
   overflow-y: auto;
   scrollbar-width: none; /* Firefox: hide scrollbar */
@@ -24,46 +24,70 @@
   display: none; /* Chrome, Edge, Safari: hide scrollbar */
 }
 
+/* ---------- logo ---------- */
+
 .sidebar-logo {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px 30px;
+  margin-bottom: 14px;
+  padding: 2px 8px 16px;
+  border-bottom: 1px solid #d9bda3;
+  border-radius: 8px;
+  text-decoration: none;
 }
 
+.sidebar-logo-img {
+  display: block;
+  height: 54px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  /* blends a white logo background into the tan sidebar.
+     Delete this line if your logo.png is already transparent. */
+  mix-blend-mode: multiply;
+}
+
+/* the small "R" mark, shown only when the sidebar is collapsed */
 .logo-symbol {
+  display: none;
   font-family: Georgia, serif;
-  font-size: 65px;
+  font-size: 38px;
   font-weight: bold;
-  color: #df612d;
   line-height: 1;
+  color: #df612d;
 }
 
-.sidebar-logo h2 {
-  font-family: Georgia, serif;
-  font-size: 17px;
-  letter-spacing: 3px;
-  color: #30251f;
-}
+/* ---------- menu ---------- */
 
 .sidebar-menu {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 }
 
 .sidebar-link {
   display: flex;
   align-items: center;
   gap: 13px;
-  padding: 14px 13px;
-  text-decoration: none;
+  width: 100%;
+  padding: 12px 13px;
   color: #211b17;
+  font-family: inherit;
   font-size: 14px;
   font-weight: 600;
-  border-radius: 10px;
-  transition: 0.2s ease;
+  text-align: left;
+  text-decoration: none;
   white-space: nowrap;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  box-sizing: border-box;
+}
+
+.sidebar-link svg {
+  flex-shrink: 0;
 }
 
 .sidebar-link:hover {
@@ -71,63 +95,99 @@
 }
 
 .sidebar-link.active {
+  color: #fff;
   background: #ff790d;
-  color: white;
 }
+
+.sidebar-link:focus-visible,
+.sidebar-logo:focus-visible,
+.sidebar-user:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+/* ---------- bottom: user + logout ---------- */
 
 .sidebar-bottom {
   margin-top: auto;
-  padding-top: 25px;
+  padding-top: 20px;
 }
 
 .sidebar-user {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 5px;
+  margin-bottom: 8px;
+  padding: 10px 8px;
+  color: inherit;
+  text-decoration: none;
   border-top: 1px solid #d9bda3;
-  margin-bottom: 10px;
+  border-radius: 10px;
+}
+
+.sidebar-user:hover {
+  background: #e8cbb1;
 }
 
 .user-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 38px;
   height: 38px;
   min-width: 38px;
+  overflow: hidden;
+  color: #fff;
+  background: #ff790d;
   border-radius: 50%;
-  background: #e5e0d8;
-  display: flex;
-  justify-content: center;
-  align-items: center;
   font-size: 12px;
+  font-weight: 700;
+}
+
+.user-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sidebar-user-info {
+  min-width: 0;
 }
 
 .sidebar-user h4 {
-  font-size: 12px;
   margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar-user p {
-  font-size: 11px;
-  margin: 4px 0 0;
+  margin: 3px 0 0;
   color: #76675b;
+  font-size: 11px;
 }
 
-.logout-link {
-  color: #34271f;
+.logout-link:hover {
+  color: #b42318;
+  background: #f7d9d4;
 }
 
-/* Shorter screens: tighten spacing so the menu fits without scrolling */
+/* ---------- shorter screens: tighten spacing so the menu fits ---------- */
+
 @media (max-height: 800px) {
   .student-sidebar {
-    padding: 14px 14px;
+    padding: 12px 14px;
   }
 
   .sidebar-logo {
-    padding: 4px 10px 14px;
+    margin-bottom: 8px;
+    padding-bottom: 10px;
   }
 
-  .logo-symbol {
-    font-size: 48px;
+  .sidebar-logo-img {
+    height: 42px;
   }
 
   .sidebar-menu {
@@ -135,36 +195,41 @@
   }
 
   .sidebar-link {
-    padding: 10px 13px;
+    padding: 9px 13px;
   }
 
   .sidebar-bottom {
-    padding-top: 12px;
+    padding-top: 10px;
   }
 
   .sidebar-user {
-    padding: 8px 5px;
+    padding: 8px;
     margin-bottom: 6px;
   }
 }
+
+/* ---------- collapsed icon-only sidebar ---------- */
 
 @media (max-width: 768px) {
   .student-sidebar {
     width: 75px;
     min-width: 75px;
-    padding: 15px 8px;
+    padding: 14px 8px;
   }
 
   .sidebar-logo {
     justify-content: center;
-    padding: 8px 0 25px;
+    padding: 0 0 12px;
+  }
+
+  .sidebar-logo-img {
+    display: none;
   }
 
   .logo-symbol {
-    font-size: 42px;
+    display: block;
   }
 
-  .sidebar-logo h2,
   .sidebar-link span,
   .sidebar-user-info {
     display: none;
@@ -172,17 +237,11 @@
 
   .sidebar-link {
     justify-content: center;
-    padding: 14px 5px;
+    padding: 13px 5px;
   }
 
   .sidebar-user {
     justify-content: center;
+    padding: 10px 0;
   }
-}
-.sidebar-logo-img {
-  width: 42px;
-  height: 42px;
-  object-fit: contain;
-  border-radius: 8px;
-  flex-shrink: 0;
 }

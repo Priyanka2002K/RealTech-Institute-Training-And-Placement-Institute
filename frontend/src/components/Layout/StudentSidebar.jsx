@@ -1,10 +1,9 @@
-import { NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   User,
   GraduationCap,
   Users,
-  CalendarDays,
   ClipboardList,
   CreditCard,
   BookOpen,
@@ -12,7 +11,9 @@ import {
   LogOut,
 } from "lucide-react";
 
-import { getSession, logout } from "../../services/authService";
+import logo from "../../assets/logo.png";
+import { logout } from "../../services/authService";
+import { initials, useStudentProfile } from "../../services/studentProfileService";
 import "./StudentSidebar.css";
 
 /* every path starts with /student, the same as the routes in App.jsx */
@@ -21,70 +22,69 @@ const menuItems = [
   { name: "My Profile", path: "/student/profile", icon: User },
   { name: "My Courses", path: "/student/courses", icon: GraduationCap },
   { name: "My Batches", path: "/student/my-batch", icon: Users },
-  { name: "Attendance", path: "/student/attendance", icon: CalendarDays },
   { name: "Assignments", path: "/student/assignments", icon: ClipboardList },
   { name: "Fees", path: "/student/fees", icon: CreditCard },
   { name: "Study Material", path: "/student/study-material", icon: BookOpen },
   { name: "Notifications", path: "/student/notifications", icon: Bell },
 ];
 
-const initials = (name) =>
-  name
-    .trim()
-    .split(/\s+/)
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
 function StudentSidebar() {
-  const name = getSession()?.name || "Student";
+  const navigate = useNavigate();
+  const { profile, photo } = useStudentProfile();
+
+  /* clear the session first, otherwise the login page sends you back in */
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
+  };
 
   return (
     <aside className="student-sidebar">
-      <div className="sidebar-logo">
-        <div className="logo-symbol">R</div>
-        <h2>REAL-TECH</h2>
-      </div>
+      <Link
+        to="/student/dashboard"
+        className="sidebar-logo"
+        aria-label="Real-Tech, go to dashboard"
+      >
+        <img src={logo} alt="Real-Tech" className="sidebar-logo-img" />
+        <span className="logo-symbol" aria-hidden="true">R</span>
+      </Link>
 
       <nav className="sidebar-menu" aria-label="Student navigation">
-        {menuItems.map((item) => {
-          const Icon = item.icon;
-
-          return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              title={item.name}
-              className={({ isActive }) =>
-                `sidebar-link ${isActive ? "active" : ""}`
-              }
-            >
-              <Icon size={19} />
-              <span>{item.name}</span>
-            </NavLink>
-          );
-        })}
+        {menuItems.map(({ name, path, icon: Icon }) => (
+          <NavLink
+            key={path}
+            to={path}
+            title={name}
+            className={({ isActive }) =>
+              `sidebar-link ${isActive ? "active" : ""}`
+            }
+          >
+            <Icon size={19} aria-hidden="true" />
+            <span>{name}</span>
+          </NavLink>
+        ))}
       </nav>
 
       <div className="sidebar-bottom">
-        <div className="sidebar-user">
-          <div className="user-avatar">{initials(name)}</div>
+        <Link to="/student/profile" className="sidebar-user" title="Open your profile">
+          <div className="user-avatar">
+            {photo ? <img src={photo} alt="" /> : initials(profile.name)}
+          </div>
           <div className="sidebar-user-info">
-            <h4>{name}</h4>
+            <h4>{profile.name}</h4>
             <p>Student</p>
           </div>
-        </div>
+        </Link>
 
-        <NavLink
-          to="/login"
+        <button
+          type="button"
           className="sidebar-link logout-link"
           title="Logout"
-          onClick={logout}
+          onClick={handleLogout}
         >
-          <LogOut size={19} />
+          <LogOut size={19} aria-hidden="true" />
           <span>Logout</span>
-        </NavLink>
+        </button>
       </div>
     </aside>
   );
