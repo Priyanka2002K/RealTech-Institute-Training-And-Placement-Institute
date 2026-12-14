@@ -21,7 +21,6 @@ const menuItems = [
   { name: "My Profile", path: "/student/profile", icon: User },
   { name: "My Courses", path: "/student/courses", icon: GraduationCap },
   { name: "My Batches", path: "/student/my-batch", icon: Users },
-  { name: "Attendance", path: "/student/attendance", icon: CalendarDays },
   { name: "Assignments", path: "/student/assignments", icon: ClipboardList },
   { name: "Fees", path: "/student/fees", icon: CreditCard },
   { name: "Study Material", path: "/student/study-material", icon: BookOpen },

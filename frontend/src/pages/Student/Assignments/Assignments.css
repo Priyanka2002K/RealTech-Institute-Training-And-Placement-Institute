@@ -1,19 +1,13 @@
+
 /* =========================================
-   STUDENT ASSIGNMENTS PAGE
-   Same tokens, spacing and patterns as Students,
-   Batches and Dashboard: header -> tiles -> card.
-   Responsive rules use container queries so they
-   follow the space left beside the sidebar.
-   FONT: inherited from `body` (Inter, see index.css).
+   STUDENT ASSIGNMENTS - REALTECH THEME
 ========================================= */
 
 .sas-page {
   --brand: #ff8b22;
   --brand-hover: #ed7510;
-  --brand-strong: #ff790d;
   --brand-soft: #ffeadb;
   --brand-tint: #fff8f0;
-  --header-bg: #fbf0df;
 
   --surface: #ffffff;
   --text: #171717;
@@ -30,7 +24,9 @@
   --info: #0a47c9;
   --info-bg: #d8eaff;
 
-  --shadow: 0 1px 3px rgb(0 0 0 / 10%), 0 1px 2px rgb(0 0 0 / 6%);
+  --shadow: 0 1px 3px rgb(0 0 0 / 10%),
+            0 1px 2px rgb(0 0 0 / 6%);
+
   --radius-lg: 14px;
   --radius-md: 10px;
 
@@ -60,11 +56,6 @@
 .sas-page select,
 .sas-page textarea {
   font-family: inherit;
-}
-
-.sas-page :focus-visible {
-  outline: 3px solid #1d4ed8;
-  outline-offset: 2px;
 }
 
 /* =========================================
@@ -105,17 +96,14 @@
 }
 
 .sas-title-text p {
-  max-width: 90ch;
   margin: 0;
   color: var(--text-muted);
   font-size: 15px;
 }
 
-.sas-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
+/* =========================================
+   BUTTONS
+========================================= */
 
 .sas-btn {
   display: inline-flex;
@@ -146,32 +134,17 @@
 
 .sas-btn-outline {
   color: #c25a00;
-  background: var(--surface);
+  background: #fff;
 }
 
 .sas-btn-outline:hover:not(:disabled) {
   background: #fff5eb;
 }
 
-.sas-btn-dark {
-  color: var(--text);
-  border-color: var(--border-strong);
-}
-
 .sas-btn-small {
   min-height: 36px;
   padding: 7px 14px;
   font-size: 13px;
-}
-
-.sas-btn-danger {
-  color: var(--bad);
-  background: var(--surface);
-  border-color: #f0b5b0;
-}
-
-.sas-btn-danger:hover:not(:disabled) {
-  background: var(--bad-bg);
 }
 
 /* =========================================
@@ -196,7 +169,6 @@
   color: inherit;
   background: transparent;
   border: none;
-  border-radius: 6px;
   cursor: pointer;
 }
 
@@ -205,65 +177,8 @@
   background: var(--good-bg);
 }
 
-.sas-notice-error {
-  color: var(--bad);
-  background: var(--bad-bg);
-}
-
 /* =========================================
-   SHARED CARD LOOK
-========================================= */
-
-.sas-tile,
-.sas-card {
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
-}
-
-.sas-card {
-  min-width: 0;
-  overflow: hidden;
-}
-
-.sas-card-pad {
-  padding: 20px 22px 22px;
-}
-
-.sas-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.sas-card-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.sas-card-title h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.sas-card-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  color: #ef780e;
-  background: var(--brand-soft);
-  border-radius: 10px;
-}
-
-/* =========================================
-   SUMMARY TILES
+   SUMMARY CARDS
 ========================================= */
 
 .sas-summary {
@@ -280,6 +195,9 @@
   min-width: 0;
   min-height: 92px;
   padding: 14px 18px;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
 }
 
 .sas-tile-icon {
@@ -307,11 +225,6 @@
 .sas-tile-icon.tone-blue {
   color: #1d4ed8;
   background: #dbe8ff;
-}
-
-.sas-tile-icon.tone-purple {
-  color: #7c3aed;
-  background: #ece3ff;
 }
 
 .sas-tile-icon.tone-amber {
@@ -347,8 +260,15 @@
 }
 
 /* =========================================
-   TOOLBAR
+   TOOLBAR AND FILTERS
 ========================================= */
+
+.sas-toolbar-card {
+  margin-bottom: 20px;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
 
 .sas-toolbar {
   display: flex;
@@ -358,78 +278,7 @@
   padding: 16px 20px;
 }
 
-.sas-toolbar-card {
-  margin-bottom: 20px;
-  padding: 14px 16px;
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
-}
-
-.sas-search {
-  display: flex;
-  flex: 1 1 260px;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 8px 12px;
-  color: #666;
-  background: #faf7f3;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-
-.sas-search:focus-within {
-  border-color: var(--brand);
-}
-
-.sas-search input {
-  width: 100%;
-  min-width: 0;
-  color: var(--text);
-  background: transparent;
-  border: none;
-  outline: none;
-  font-size: 14px;
-}
-
-.sas-select {
-  flex: 0 0 170px;
-  width: 170px;
-  min-height: 40px;
-  padding: 8px 12px;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.sas-select:hover {
-  border-color: var(--brand);
-}
-
-.sas-reset {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 8px 16px;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.sas-reset:hover {
-  color: var(--brand-hover);
-  border-color: var(--brand);
-  background: var(--brand-tint);
-}
+/* Status tabs */
 
 .sas-tabs {
   display: flex;
@@ -473,70 +322,132 @@
 }
 
 /* =========================================
-   TABLE
+   SEARCH - ORANGE FOCUS
 ========================================= */
 
-.sas-table-wrapper {
-  overflow-x: auto;
+.sas-search {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  color: #666;
+  background: #faf7f3;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  transition: border-color 0.2s ease,
+              box-shadow 0.2s ease;
 }
 
-.sas-table {
+.sas-search:hover {
+  border-color: var(--brand);
+}
+
+.sas-search:focus-within {
+  border-color: var(--brand) !important;
+  box-shadow: 0 0 0 3px rgba(255, 139, 34, 0.15);
+}
+
+.sas-search input {
   width: 100%;
-  min-width: 920px;
-  border-collapse: separate;
-  border-spacing: 0;
+  min-width: 0;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
   font-size: 14px;
 }
 
-.sas-table thead {
-  background: var(--header-bg);
+.sas-search input:focus,
+.sas-search input:focus-visible {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
-.sas-table th {
-  padding: 13px 16px;
-  color: #444;
-  font-size: 13px;
-  font-weight: 700;
-  text-align: left;
-  white-space: nowrap;
+.sas-search input::placeholder {
+  color: #777;
+  opacity: 1;
 }
 
-.sas-table td {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
+/* =========================================
+   COURSE DROPDOWN - ORANGE THEME
+========================================= */
+
+.sas-page .sas-select {
+  flex: 0 0 170px;
+  width: 170px;
+  min-height: 40px;
+  padding: 8px 12px;
+  color: #171717;
+  background-color: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s ease,
+              box-shadow 0.2s ease;
 }
 
-.sas-table tbody tr:last-child td {
-  border-bottom: none;
+.sas-page .sas-select:hover {
+  border-color: var(--brand);
 }
 
-.sas-table tbody tr:hover td {
-  background: #fffaf4;
+.sas-page .sas-select:focus,
+.sas-page .sas-select:focus-visible {
+  outline: none !important;
+  border-color: #ff8b22 !important;
+  box-shadow: 0 0 0 3px rgba(255, 139, 34, 0.15) !important;
 }
 
-.sas-table .sas-empty-row td {
-  padding: 36px 16px;
-  color: var(--text-muted);
-  text-align: center;
+/* Dropdown options */
+
+.sas-page .sas-select option {
+  color: #171717;
+  background-color: #ffffff;
 }
 
-.sas-main,
-.sas-sub {
-  display: block;
+.sas-page .sas-select option:checked {
+  color: #ffffff;
+  background: #ff8b22;
 }
 
-.sas-main {
-  font-weight: 600;
+.sas-page .sas-select option:hover {
+  color: #ffffff;
+  background: #ff8b22;
 }
 
-.sas-sub {
-  margin-top: 2px;
-  color: var(--text-muted);
-  font-size: 12.5px;
+/* =========================================
+   RESET BUTTON
+========================================= */
+
+.sas-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
 }
 
-/* status pill */
+.sas-reset:hover {
+  color: var(--brand-hover);
+  border-color: var(--brand);
+  background: var(--brand-tint);
+}
+
+/* =========================================
+   STATUS PILLS
+========================================= */
+
 .sas-pill {
   display: inline-flex;
   align-items: center;
@@ -576,131 +487,118 @@
   background: var(--info-bg);
 }
 
-.sas-pill-mute {
-  color: #4a4a4a;
-  background: #e8e4de;
-}
-
-/* progress bar */
-.sas-bar {
-  height: 8px;
-  overflow: hidden;
-  background: #e6e0d8;
-  border-radius: 8px;
-}
-
-.sas-bar-fill {
-  height: 100%;
-  background: var(--brand);
-  border-radius: 8px;
-}
-
-.sas-bar-good .sas-bar-fill {
-  background: #12994a;
-}
-
-.sas-bar-warn .sas-bar-fill {
-  background: #f59e0b;
-}
-
-.sas-bar-bad .sas-bar-fill {
-  background: #dc2626;
-}
-
-/* row actions */
-.sas-row-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.sas-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  color: #4a6a9c;
-  background: #f3f7fd;
-  border: 1px solid #d8e3f3;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
-}
-
-.sas-icon-btn:hover {
-  color: var(--brand-hover);
-  background: var(--brand-tint);
-  border-color: var(--brand);
-}
-
-.sas-icon-btn.is-danger:hover {
-  color: var(--bad);
-  background: var(--bad-bg);
-  border-color: #f0b5b0;
-}
-
 /* =========================================
-   FOOTER + PAGINATION
+   ASSIGNMENT LIST
 ========================================= */
 
-.sas-footer {
+.sas-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sas-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border-left: 5px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.sas-item-pending {
+  border-left-color: #f59e0b;
+}
+
+.sas-item-submitted {
+  border-left-color: #1d4ed8;
+}
+
+.sas-item-graded {
+  border-left-color: #12994a;
+}
+
+.sas-item-overdue {
+  border-left-color: #dc2626;
+}
+
+.sas-item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.sas-item-top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 20px;
-  border-top: 1px solid var(--border);
+  gap: 10px;
+  margin-bottom: 4px;
 }
 
-.sas-footer p {
+.sas-item-top h2 {
   margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.sas-course {
+  margin: 0 0 8px;
   color: var(--text-muted);
+  font-weight: 600;
+}
+
+.sas-desc {
+  max-width: 90ch;
+  margin: 0 0 10px;
+  color: var(--text-muted);
+}
+
+.sas-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  color: var(--text);
   font-size: 13px;
   font-weight: 600;
 }
 
-.sas-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.sas-pagination button {
+.sas-meta span {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-width: 36px;
-  height: 36px;
-  padding: 0 8px;
-  color: #555;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
+  gap: 6px;
 }
 
-.sas-pagination button:hover:not(:disabled) {
-  border-color: var(--brand);
+.sas-meta svg {
+  color: #ef780e;
 }
 
-.sas-pagination button.active {
-  color: #fff;
-  background: var(--brand);
-  border-color: var(--brand);
-}
-
-.sas-pagination button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.sas-item-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 10px;
 }
 
 /* =========================================
-   MODALS + FORMS
+   EMPTY STATE
+========================================= */
+
+.sas-empty {
+  padding: 40px 16px;
+  color: var(--text-muted);
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+}
+
+/* =========================================
+   MODAL
 ========================================= */
 
 .sas-modal-overlay {
@@ -723,10 +621,6 @@
   background: #fff;
   border-radius: var(--radius-lg);
   box-shadow: 0 10px 30px rgb(0 0 0 / 25%);
-}
-
-.sas-modal-wide {
-  max-width: 600px;
 }
 
 .sas-modal-header {
@@ -755,6 +649,10 @@
 .sas-modal-close:hover {
   background: #f0f0f0;
 }
+
+/* =========================================
+   ASSIGNMENT DETAILS
+========================================= */
 
 .sas-details {
   display: grid;
@@ -786,6 +684,21 @@
   overflow-wrap: anywhere;
 }
 
+.sas-subhead {
+  margin: 18px 0 6px;
+  font-size: 14px;
+}
+
+.sas-text {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+/* =========================================
+   SUBMISSION FORM
+========================================= */
+
 .sas-form {
   display: grid;
   gap: 14px;
@@ -798,12 +711,6 @@
   min-width: 0;
   font-size: 13px;
   font-weight: 600;
-}
-
-.sas-form-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
 }
 
 .sas-form input,
@@ -845,6 +752,11 @@
   font-size: 13px;
 }
 
+.sas-optional {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
 .sas-form-actions {
   display: flex;
   flex-wrap: wrap;
@@ -853,17 +765,106 @@
   margin-top: 4px;
 }
 
-.sas-empty {
-  padding: 40px 16px;
+/* =========================================
+   FILE UPLOAD
+========================================= */
+
+.sas-warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  color: var(--bad);
+  background: var(--bad-bg);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sas-file-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  color: #c25a00;
+  background: var(--brand-tint);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.sas-file-chip span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sas-file-chip strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sas-file-chip small {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.sas-file-chip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 4px;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.sas-file-chip button:hover {
+  color: var(--bad);
+  background: var(--bad-bg);
+}
+
+.sas-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 20px 12px;
   color: var(--text-muted);
   text-align: center;
-  background: var(--surface);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-lg);
+  background: var(--brand-tint);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.sas-dropzone strong {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.sas-dropzone small {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.sas-dropzone:hover {
+  color: var(--brand-hover);
+  background: var(--brand-soft);
+  border-color: var(--brand);
 }
 
 /* =========================================
-   TABLET + MOBILE (container queries)
+   TABLET RESPONSIVE
 ========================================= */
 
 @container (max-width: 860px) {
@@ -871,6 +872,21 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+@container (max-width: 760px) {
+  .sas-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sas-item-actions .sas-btn {
+    flex: 1;
+  }
+}
+
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
 
 @container (max-width: 640px) {
   .sas-title-text h1 {
@@ -886,14 +902,6 @@
   .sas-title-icon svg {
     width: 26px;
     height: 26px;
-  }
-
-  .sas-actions {
-    width: 100%;
-  }
-
-  .sas-actions .sas-btn {
-    flex: 1 1 0;
   }
 
   .sas-summary {
@@ -921,87 +929,8 @@
     overflow-x: auto;
   }
 
-  /* table -> cards */
-  .sas-card-table {
-    overflow: visible;
-    background: transparent;
-    box-shadow: none;
-  }
-
-  .sas-card-table .sas-toolbar {
-    padding: 0 0 12px;
-  }
-
-  .sas-table-wrapper {
-    overflow: visible;
-  }
-
-  .sas-table {
-    min-width: 0;
-  }
-
-  .sas-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-
-  .sas-table,
-  .sas-table tbody,
-  .sas-table tr,
-  .sas-table td {
-    display: block;
+  .sas-item-actions {
     width: 100%;
-  }
-
-  .sas-table tr {
-    margin-bottom: 12px;
-    padding: 4px 14px;
-    background: var(--surface);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow);
-  }
-
-  .sas-table td,
-  .sas-table tbody tr:last-child td,
-  .sas-table tbody tr:hover td {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 0;
-    background: transparent;
-    border-bottom: 1px solid #eee;
-    text-align: right;
-  }
-
-  .sas-table tr td:last-child {
-    border-bottom: none;
-  }
-
-  .sas-table td::before {
-    content: attr(data-label);
-    flex-shrink: 0;
-    color: var(--text-muted);
-    font-size: 13px;
-    font-weight: 600;
-    text-align: left;
-  }
-
-  .sas-table .sas-empty-row td::before {
-    content: none;
-  }
-
-  .sas-table .sas-empty-row td {
-    justify-content: center;
-  }
-
-  .sas-footer {
-    justify-content: center;
-    padding: 4px 0 0;
-    border-top: none;
   }
 }
 
@@ -1011,47 +940,193 @@
   }
 }
 
+/* =========================================
+   SMALL SCREEN MODAL
+========================================= */
+
 @media (max-width: 480px) {
-  .sas-form-row {
-    grid-template-columns: 1fr;
+  .sas-modal {
+    padding: 18px 16px;
+  }
+
+  .sas-details > div {
+    align-items: flex-start;
+  }
+
+  .sas-form-actions .sas-btn {
+    flex: 1;
   }
 }
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
 
 @media (prefers-reduced-motion: reduce) {
   .sas-page * {
     transition: none !important;
   }
 }
+/* =========================================
+   CUSTOM COURSE DROPDOWN
+   REALTECH ORANGE THEME
+========================================= */
 
+.sas-course-dropdown {
+  position: relative;
+  flex: 0 0 170px;
+  width: 170px;
+  min-width: 0;
+  z-index: 20;
+}
 
-.sas-toolbar-card { padding: 0; }
-.sas-warning { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 10px 12px; color: var(--bad); background: var(--bad-bg); border-radius: 10px; font-size: 13px; font-weight: 600; }
-.sas-list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.sas-item { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 20px; background: var(--surface); border-left: 5px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
-.sas-item-pending { border-left-color: #f59e0b; }
-.sas-item-submitted { border-left-color: #1d4ed8; }
-.sas-item-graded { border-left-color: #12994a; }
-.sas-item-overdue { border-left-color: #dc2626; }
-.sas-item-main { flex: 1; min-width: 0; }
-.sas-item-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 4px; }
-.sas-item-top h2 { margin: 0; font-size: 17px; font-weight: 700; }
-.sas-course { margin: 0 0 8px; color: var(--text-muted); font-weight: 600; }
-.sas-desc { max-width: 90ch; margin: 0 0 10px; color: var(--text-muted); }
-.sas-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; color: var(--text); font-size: 13px; font-weight: 600; }
-.sas-meta span { display: inline-flex; align-items: center; gap: 6px; }
-.sas-meta svg { color: #ef780e; }
-.sas-item-actions { display: flex; flex-shrink: 0; gap: 10px; }
-.sas-subhead { margin: 18px 0 6px; font-size: 14px; }
-.sas-text { margin: 0; color: var(--text-muted); line-height: 1.55; }
-.sas-file-chip { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: #c25a00; background: var(--brand-tint); border: 1px solid var(--border); border-radius: 10px; }
-.sas-file-chip span { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.sas-file-chip strong { overflow: hidden; color: var(--text); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.sas-file-chip small { color: var(--text-muted); font-size: 12px; font-weight: 400; }
-.sas-file-chip button { display: inline-flex; padding: 4px; color: var(--text-muted); background: transparent; border: none; border-radius: 6px; cursor: pointer; }
-.sas-file-chip button:hover { color: var(--bad); background: var(--bad-bg); }
-.sas-dropzone { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 20px 12px; color: var(--text-muted); text-align: center; background: var(--brand-tint); border: 1.5px dashed var(--border-strong); border-radius: 10px; cursor: pointer; }
-.sas-dropzone strong { color: var(--text); font-size: 13px; }
-.sas-dropzone small { font-size: 12px; font-weight: 400; }
-.sas-dropzone:hover { color: var(--brand-hover); background: var(--brand-soft); border-color: var(--brand); }
-.sas-optional { color: var(--text-muted); font-weight: 400; }
-@container (max-width: 760px) { .sas-item { flex-direction: column; align-items: stretch; } .sas-item-actions .sas-btn { flex: 1; } }
+/* Dropdown button */
+
+.sas-course-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  color: #171717;
+  background: #ffffff;
+  border: 1px solid #c9c5be;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.sas-course-trigger:hover,
+.sas-course-dropdown.is-open .sas-course-trigger {
+  border-color: #ff8b22;
+}
+
+.sas-course-trigger:focus,
+.sas-course-trigger:focus-visible {
+  outline: none;
+  border-color: #ff8b22;
+  box-shadow: 0 0 0 3px rgba(255, 139, 34, 0.15);
+}
+
+.sas-course-trigger svg {
+  flex-shrink: 0;
+  color: #555555;
+  transition: transform 0.2s ease;
+}
+
+.sas-course-dropdown.is-open .sas-course-trigger svg {
+  transform: rotate(180deg);
+}
+
+/* Dropdown menu */
+
+.sas-course-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 100%;
+  min-width: 220px;
+  max-height: 260px;
+  padding: 5px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #e3e0db;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.13);
+  z-index: 1000;
+  animation: sas-dropdown-open 0.15s ease;
+}
+
+/* Dropdown options */
+
+.sas-course-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 9px 12px;
+  color: #171717;
+  background: #ffffff;
+  border: none;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s ease,
+              background 0.15s ease;
+}
+
+/* Hover effect */
+
+.sas-course-option:hover,
+.sas-course-option:focus,
+.sas-course-option:focus-visible {
+  color: #ffffff;
+  background: #ff8b22;
+  outline: none;
+}
+
+/* Selected option */
+
+.sas-course-option.is-selected {
+  color: #ffffff;
+  background: #ff8b22;
+  font-weight: 600;
+}
+
+.sas-course-option.is-selected:hover {
+  background: #ed7510;
+}
+
+.sas-course-option svg {
+  flex-shrink: 0;
+  color: inherit;
+}
+
+/* Dropdown animation */
+
+@keyframes sas-dropdown-open {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile responsive */
+
+@media (max-width: 640px) {
+  .sas-course-dropdown {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .sas-course-menu {
+    width: 100%;
+  }
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .sas-course-trigger,
+  .sas-course-option {
+    transition: none;
+  }
+
+  .sas-course-menu {
+    animation: none;
+  }
+}
