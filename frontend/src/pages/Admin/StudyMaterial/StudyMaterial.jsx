@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import "./StudyMaterial.css";
 import {
   Bookmark,
   BookOpen,
@@ -11,8 +10,11 @@ import {
   Search,
   ImageIcon,
   Video,
+  RotateCcw,
+  Presentation,
+  File,
+  X,
 } from "lucide-react";
-
 /* ---------------------------------------------------------
    DATA
    Replace this with your API response (fetch in useEffect).
