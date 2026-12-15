@@ -1,54 +1,82 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bell,
   BookOpen,
-  CalendarDays,
   Camera,
-  ClipboardList,
+  CircleCheck,
+  ClipboardCheck,
   Eye,
   EyeOff,
-  GraduationCap,
-  IndianRupee,
+  Layers,
+  LogOut,
   Mail,
   MapPin,
-  Pencil,
   Phone,
+  ShieldCheck,
   Trash2,
+  Upload,
   User,
   Users,
   X,
 } from "lucide-react";
 
-import { fileToAvatar } from "../../../services/profileService";
+import { logout, updateSession } from "../../../services/authService";
 import {
-  initials,
+  fileToAvatar,
   removePhoto,
-  saveProfile,
   savePhoto,
-  useStudentProfile,
-} from "../../../services/studentProfileService";
+  usePhoto,
+} from "../../../services/profileService";
 
 import "./MyProfile.css";
 
 /* ---------------------------------------------------------
    DATA
-   The profile and photo come from services/studentProfileService.js.
-   Replace the academic info and quick stats with your API response.
+   The profile and preferences are saved in localStorage so a
+   refresh keeps them. Replace loadObj / saveObj with API calls
+   when the backend is ready.
 --------------------------------------------------------- */
 
-const academic = {
-  course: "Data Analysis Using AI",
-  batch: "Batch 01",
-  joined: "2026-07-24",
-  status: "Active",
-  classDays: "Mon, Wed, Fri",
+const PROFILE_KEY = "realtech_admin_profile";
+const PREFS_KEY = "realtech_admin_prefs";
+
+const initialProfile = {
+  name: "Admin",
+  email: "admin@realtechinstitute.com",
+  phone: "9876543210",
+  designation: "Administrator",
+  institute: "Real Tech Training and Placement Institute",
+  address: "Pimpri, Maharashtra, India",
+  joined: "2024-06-01",
 };
 
-const stats = [
-  { Icon: ClipboardList, title: "Assignments", value: "3 pending", note: "Open assignments", path: "/student/assignments" },
-  { Icon: IndianRupee, title: "Fees due", value: "₹30,000", note: "Pay online", path: "/student/fees" },
-  { Icon: Bell, title: "Notifications", value: "3 unread", note: "See all updates", path: "/student/notifications" },
+const initialPrefs = {
+  emailAlerts: true,
+  feeAlerts: true,
+  attendanceAlerts: false,
+  weeklyReport: true,
+};
+
+const PREF_LIST = [
+  { key: "emailAlerts", title: "Email notifications", text: "Get an email for new registrations and announcements." },
+  { key: "feeAlerts", title: "Fee alerts", text: "Be told when a payment is received or becomes overdue." },
+  { key: "attendanceAlerts", title: "Attendance alerts", text: "Be told when a batch has not been marked for the day." },
+  { key: "weeklyReport", title: "Weekly summary report", text: "Receive a summary of students, fees and attendance every Monday." },
+];
+
+/* Demo list until the backend can return real login sessions */
+const sessions = [
+  { id: 1, device: "Chrome on Windows", place: "Pimpri, India", when: "Active now", current: true },
+  { id: 2, device: "Safari on iPhone", place: "Pune, India", when: "Yesterday, 06:40 PM", current: false },
+];
+
+const QUICK_LINKS = [
+  { label: "Students", path: "/admin/students", Icon: Users },
+  { label: "Courses", path: "/admin/courses", Icon: BookOpen },
+  { label: "Batches", path: "/admin/batches", Icon: Layers },
+  { label: "Attendance", path: "/admin/attendance", Icon: ClipboardCheck },
+  { label: "Notifications", path: "/admin/notifications", Icon: Bell },
 ];
 
 /* ---------------------------------------------------------
@@ -56,141 +84,64 @@ const stats = [
 --------------------------------------------------------- */
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TABS = ["Profile", "Security", "Preferences"];
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
-const todayIso = () => {
-  const d = new Date();
-  const p = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+const loadObj = (key, fallback) => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (saved && typeof saved === "object" && !Array.isArray(saved)) {
+      return { ...fallback, ...saved };
+    }
+  } catch {
+    /* use the defaults */
+  }
+  return fallback;
+};
+
+/* returns true when saved, false when the browser refused */
+const saveObj = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 const formatDate = (iso) =>
-  iso
-    ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-      })
-    : "Not added";
+  new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
 
 /* ---------------------------------------------------------
    SMALL COMPONENTS
 --------------------------------------------------------- */
 
-function EditModal({ profile, onSave, onClose }) {
-  const [form, setForm] = useState(profile);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  const change = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-    setError("");
-  };
-
-  const submit = (e) => {
-    e.preventDefault();
-    if (!form.name.trim()) return setError("Enter your name.");
-    if (!EMAIL_PATTERN.test(form.email.trim())) return setError("Enter a valid email address.");
-    if (form.phone.replace(/\D/g, "").length !== 10) return setError("Enter a 10-digit phone number.");
-    if (form.dob && form.dob > todayIso()) return setError("Date of birth cannot be in the future.");
-    if (form.guardianPhone && form.guardianPhone.replace(/\D/g, "").length !== 10)
-      return setError("Enter a 10-digit guardian phone number or leave it empty.");
-    onSave({
-      ...form,
-      name: form.name.trim(),
-      email: form.email.trim(),
-      phone: form.phone.replace(/\D/g, ""),
-      guardianPhone: form.guardianPhone.replace(/\D/g, ""),
-      address: form.address.trim(),
-      guardianName: form.guardianName.trim(),
-    });
-  };
-
+/* The picture shown when no photo has been uploaded */
+function DefaultAvatar() {
   return (
-    <div className="spr-modal-overlay" onClick={onClose}>
-      <div
-        className="spr-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Edit profile"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="spr-modal-header">
-          <h3>Edit profile</h3>
-          <button type="button" className="spr-modal-close" onClick={onClose} aria-label="Close">
-            <X size={20} />
-          </button>
-        </div>
-
-        <form className="spr-form" onSubmit={submit} noValidate>
-          <label>
-            Full name
-            <input name="name" value={form.name} onChange={change} maxLength={60} autoFocus />
-          </label>
-          <div className="spr-form-row">
-            <label>
-              Email
-              <input name="email" type="email" value={form.email} onChange={change} />
-            </label>
-            <label>
-              Phone
-              <input name="phone" type="tel" value={form.phone} onChange={change} />
-            </label>
-          </div>
-          <div className="spr-form-row">
-            <label>
-              Date of birth
-              <input name="dob" type="date" value={form.dob} max={todayIso()} onChange={change} />
-            </label>
-            <label>
-              Gender
-              <select name="gender" value={form.gender} onChange={change}>
-                <option>Female</option>
-                <option>Male</option>
-                <option>Other</option>
-              </select>
-            </label>
-          </div>
-          <label>
-            Address
-            <textarea name="address" value={form.address} onChange={change} />
-          </label>
-          <div className="spr-form-row">
-            <label>
-              Guardian name
-              <input name="guardianName" value={form.guardianName} onChange={change} />
-            </label>
-            <label>
-              Guardian phone
-              <input name="guardianPhone" type="tel" value={form.guardianPhone} onChange={change} />
-            </label>
-          </div>
-
-          {error && <p className="spr-form-error" role="alert">{error}</p>}
-
-          <div className="spr-form-actions">
-            <button type="button" className="spr-btn spr-btn-outline" onClick={onClose}>
-              Cancel
-            </button>
-            <button type="submit" className="spr-btn">Save changes</button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <svg
+      className="prf-default-avatar"
+      viewBox="0 0 120 120"
+      role="img"
+      aria-label="Default profile picture"
+    >
+      <rect width="120" height="120" fill="#f3e3d3" />
+      <circle cx="60" cy="46" r="20" fill="#d9b99b" />
+      <path d="M20 120c0-26 18-42 40-42s40 16 40 42Z" fill="#d9b99b" />
+    </svg>
   );
 }
 
-function PasswordInput({ label, value, onChange, autoComplete }) {
+function PasswordField({ label, value, onChange, autoComplete }) {
   const [show, setShow] = useState(false);
   return (
-    <label className="spr-field">
+    <label className="prf-field">
       {label}
-      <span className="spr-password">
+      <span className="prf-password">
         <input
           type={show ? "text" : "password"}
           value={value}
@@ -209,7 +160,78 @@ function PasswordInput({ label, value, onChange, autoComplete }) {
   );
 }
 
-function PasswordCard({ onDone }) {
+function ProfileTab({ profile, onSave }) {
+  const [form, setForm] = useState(profile);
+  const [error, setError] = useState("");
+  const changed = JSON.stringify(form) !== JSON.stringify(profile);
+
+  const change = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+    setError("");
+  };
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!form.name.trim()) return setError("Enter your name.");
+    if (!EMAIL_PATTERN.test(form.email.trim())) return setError("Enter a valid email address.");
+    if (form.phone.replace(/\D/g, "").length !== 10) return setError("Enter a 10-digit phone number.");
+    onSave({
+      ...form,
+      name: form.name.trim(),
+      email: form.email.trim(),
+      phone: form.phone.replace(/\D/g, ""),
+      designation: form.designation.trim(),
+      institute: form.institute.trim(),
+      address: form.address.trim(),
+    });
+  };
+
+  return (
+    <form className="prf-form" onSubmit={submit} noValidate>
+      <div className="prf-form-row">
+        <label className="prf-field">
+          Full name
+          <input name="name" value={form.name} onChange={change} />
+        </label>
+        <label className="prf-field">
+          Designation
+          <input name="designation" value={form.designation} onChange={change} />
+        </label>
+      </div>
+      <div className="prf-form-row">
+        <label className="prf-field">
+          Email
+          <input name="email" type="email" value={form.email} onChange={change} />
+        </label>
+        <label className="prf-field">
+          Phone
+          <input name="phone" type="tel" value={form.phone} onChange={change} />
+        </label>
+      </div>
+      <label className="prf-field">
+        Institute
+        <input name="institute" value={form.institute} onChange={change} />
+      </label>
+      <label className="prf-field">
+        Address
+        <textarea name="address" value={form.address} onChange={change} />
+      </label>
+
+      {error && <p className="prf-form-error" role="alert">{error}</p>}
+
+      <div className="prf-form-actions">
+        <button type="button" className="prf-btn prf-btn-outline" disabled={!changed} onClick={() => { setForm(profile); setError(""); }}>
+          Discard changes
+        </button>
+        <button type="submit" className="prf-btn" disabled={!changed}>
+          Save changes
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function SecurityTab({ onDone, onLogout }) {
   const [form, setForm] = useState({ current: "", next: "", confirm: "" });
   const [error, setError] = useState("");
 
@@ -224,39 +246,72 @@ function PasswordCard({ onDone }) {
     if (form.next.length < 8) return setError("The new password must be at least 8 characters.");
     if (form.next === form.current) return setError("The new password must be different from the current one.");
     if (form.next !== form.confirm) return setError("Passwords don’t match.");
-    // TODO: replace with your API call
+    // TODO: replace with your API call (the server must check the current password)
     setForm({ current: "", next: "", confirm: "" });
     onDone();
   };
 
   return (
-    <form className="spr-form" onSubmit={submit} noValidate>
-      <PasswordInput
-        label="Current password"
-        value={form.current}
-        onChange={set("current")}
-        autoComplete="current-password"
-      />
-      <div className="spr-form-row">
-        <PasswordInput
-          label="New password"
-          value={form.next}
-          onChange={set("next")}
-          autoComplete="new-password"
-        />
-        <PasswordInput
-          label="Confirm password"
-          value={form.confirm}
-          onChange={set("confirm")}
-          autoComplete="new-password"
-        />
-      </div>
-      <p className={`spr-hint ${form.next.length >= 8 ? "ok" : ""}`}>At least 8 characters</p>
-      {error && <p className="spr-form-error" role="alert">{error}</p>}
-      <div className="spr-form-actions">
-        <button type="submit" className="spr-btn">Update password</button>
-      </div>
-    </form>
+    <>
+      <form className="prf-form" onSubmit={submit} noValidate>
+        <h3 className="prf-block-title">Change password</h3>
+        <PasswordField label="Current password" value={form.current} onChange={set("current")} autoComplete="current-password" />
+        <div className="prf-form-row">
+          <PasswordField label="New password" value={form.next} onChange={set("next")} autoComplete="new-password" />
+          <PasswordField label="Confirm new password" value={form.confirm} onChange={set("confirm")} autoComplete="new-password" />
+        </div>
+        <p className={`prf-hint ${form.next.length >= 8 ? "ok" : ""}`}>At least 8 characters</p>
+
+        {error && <p className="prf-form-error" role="alert">{error}</p>}
+
+        <div className="prf-form-actions">
+          <button type="submit" className="prf-btn">Update password</button>
+        </div>
+      </form>
+
+      <h3 className="prf-block-title prf-block-gap">Where you are logged in</h3>
+      <ul className="prf-sessions">
+        {sessions.map((s) => (
+          <li key={s.id}>
+            <ShieldCheck size={20} aria-hidden="true" />
+            <span>
+              <strong>{s.device}</strong>
+              <small>{s.place} &middot; {s.when}</small>
+            </span>
+            {s.current ? (
+              <span className="prf-badge">This device</span>
+            ) : (
+              <button type="button" className="prf-btn prf-btn-outline prf-btn-small" onClick={onLogout}>
+                Log out
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function PreferencesTab({ prefs, onToggle }) {
+  return (
+    <ul className="prf-prefs">
+      {PREF_LIST.map((p) => (
+        <li key={p.key}>
+          <span>
+            <strong>{p.title}</strong>
+            <small>{p.text}</small>
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={prefs[p.key]}
+            aria-label={p.title}
+            className={`prf-switch ${prefs[p.key] ? "on" : ""}`}
+            onClick={() => onToggle(p.key)}
+          />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -264,24 +319,16 @@ function PasswordCard({ onDone }) {
    PAGE
 --------------------------------------------------------- */
 
-function MyProfile() {
+function Profile() {
   const navigate = useNavigate();
-  const { profile, photo } = useStudentProfile();
-  const [editing, setEditing] = useState(false);
+  const [profile, setProfile] = useState(() => loadObj(PROFILE_KEY, initialProfile));
+  const [prefs, setPrefs] = useState(() => loadObj(PREFS_KEY, initialPrefs));
+  const [tab, setTab] = useState(TABS[0]);
   const [notice, setNotice] = useState(null);
   const fileRef = useRef(null);
 
-  const save = (data) => {
-    if (saveProfile(data)) {
-      setEditing(false);
-      setNotice({ type: "success", text: "Your profile was updated." });
-    } else {
-      setNotice({
-        type: "error",
-        text: "Your profile could not be saved. Free up browser storage and try again.",
-      });
-    }
-  };
+  /* saved photo (null = show the default picture); survives a refresh */
+  const photo = usePhoto();
 
   const pickPhoto = async (e) => {
     const file = e.target.files?.[0];
@@ -297,14 +344,11 @@ function MyProfile() {
     }
     try {
       const dataUrl = await fileToAvatar(file);
-      setNotice(
-        savePhoto(dataUrl)
-          ? { type: "success", text: "Profile picture updated." }
-          : {
-              type: "error",
-              text: "The picture could not be saved. Free up browser storage and try again.",
-            }
-      );
+      if (savePhoto(dataUrl)) {
+        setNotice({ type: "success", text: "Profile picture updated." });
+      } else {
+        setNotice({ type: "error", text: "The picture could not be saved. Free up browser storage and try again." });
+      }
     } catch (err) {
       setNotice({ type: "error", text: err.message });
     }
@@ -315,63 +359,54 @@ function MyProfile() {
     setNotice({ type: "success", text: "Profile picture removed." });
   };
 
-  const personal = [
-    { Icon: Mail, label: "Email", value: profile.email },
-    { Icon: Phone, label: "Phone", value: `+91 ${profile.phone}` },
-    { Icon: CalendarDays, label: "Date of birth", value: formatDate(profile.dob) },
-    { Icon: User, label: "Gender", value: profile.gender },
-    { Icon: MapPin, label: "Address", value: profile.address || "Not added" },
-    {
-      Icon: Users,
-      label: "Guardian",
-      value: profile.guardianName
-        ? `${profile.guardianName}${profile.guardianPhone ? `, +91 ${profile.guardianPhone}` : ""}`
-        : "Not added",
-    },
-  ];
+  const saveProfile = (data) => {
+    if (!saveObj(PROFILE_KEY, data)) {
+      setNotice({ type: "error", text: "Your profile could not be saved. Free up browser storage and try again." });
+      return;
+    }
+    setProfile(data);
+    updateSession({ name: data.name }); // the navbar shows this name
+    setNotice({ type: "success", text: "Your profile was saved." });
+  };
+
+  const togglePref = (key) => {
+    const next = { ...prefs, [key]: !prefs[key] };
+    if (!saveObj(PREFS_KEY, next)) {
+      setNotice({ type: "error", text: "The preference could not be saved." });
+      return;
+    }
+    setPrefs(next);
+    setNotice({ type: "success", text: "Preference saved." });
+  };
+
+  /* clear the session first, otherwise the login page sends you back in */
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
 
   return (
-    <div className="spr-page">
-      <div className="spr-container">
-        <header className="spr-banner">
-          <div className="spr-avatar-wrap">
-            <div className="spr-avatar">
-              {photo ? (
-                <img src={photo} alt="Your profile" />
-              ) : (
-                <span aria-hidden="true">{initials(profile.name)}</span>
-              )}
+    <div className="prf-page">
+      <div className="prf-container">
+        <header className="prf-head">
+          <div className="prf-title-row">
+            <span className="prf-title-icon" aria-hidden="true">
+              <User size={30} strokeWidth={1.8} />
+            </span>
+            <div className="prf-title-text">
+              <h1>My Profile</h1>
+              <p>Manage your account details, password and notification settings.</p>
             </div>
-            <button
-              type="button"
-              className="spr-camera"
-              onClick={() => fileRef.current?.click()}
-              aria-label="Change profile picture"
-            >
-              <Camera size={15} />
-            </button>
-            <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickPhoto} />
           </div>
 
-          <div className="spr-banner-text">
-            <h1>{profile.name}</h1>
-            <p>{profile.studentId} &middot; {academic.course}</p>
-            <span className="spr-pill">{academic.status}</span>
-            {photo && (
-              <button type="button" className="spr-remove-photo" onClick={deletePhoto}>
-                <Trash2 size={13} aria-hidden="true" /> Remove photo
-              </button>
-            )}
-          </div>
-
-          <button type="button" className="spr-btn" onClick={() => setEditing(true)}>
-            <Pencil size={16} />
-            Edit Profile
+          <button type="button" className="prf-btn prf-btn-outline prf-btn-danger" onClick={handleLogout}>
+            <LogOut size={17} />
+            Logout
           </button>
         </header>
 
         {notice && (
-          <div className={`spr-notice spr-notice-${notice.type}`} role="status">
+          <div className={`prf-notice prf-notice-${notice.type}`} role="status">
             <span>{notice.text}</span>
             <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss message">
               <X size={16} />
@@ -379,80 +414,83 @@ function MyProfile() {
           </div>
         )}
 
-        <section className="spr-summary" aria-label="Quick summary">
-          {stats.map(({ Icon, title, value, note, path }) => (
-            <button
-              key={title}
-              type="button"
-              className="spr-tile is-link"
-              onClick={() => navigate(path)}
-            >
-              <span className="spr-tile-icon" aria-hidden="true">
-                <Icon size={24} />
-              </span>
-              <span className="spr-tile-text">
-                <span className="spr-tile-title">{title}</span>
-                <strong>{value}</strong>
-                <span className="spr-tile-note">{note}</span>
-              </span>
-            </button>
-          ))}
-        </section>
-
-        <div className="spr-grid">
-          <section className="spr-card" aria-labelledby="spr-personal">
-            <div className="spr-card-head">
-              <span className="spr-card-icon" aria-hidden="true"><User size={19} /></span>
-              <h2 id="spr-personal">Personal Information</h2>
+        <div className="prf-layout">
+          <aside className="prf-card prf-summary" aria-label="Account summary">
+            <div className="prf-avatar-wrap">
+              <div className={`prf-avatar ${photo ? "" : "is-default"}`}>
+                {photo ? <img src={photo} alt="Your profile" /> : <DefaultAvatar />}
+              </div>
+              <button type="button" className="prf-camera" onClick={() => fileRef.current?.click()} aria-label="Change profile picture">
+                <Camera size={16} />
+              </button>
+              <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickPhoto} />
             </div>
-            <dl className="spr-list">
-              {personal.map(({ Icon, label, value }) => (
-                <div key={label}>
-                  <dt><Icon size={16} aria-hidden="true" /> {label}</dt>
-                  <dd>{value}</dd>
-                </div>
+
+            <div className="prf-photo-actions">
+              <button type="button" className="prf-btn prf-btn-outline prf-btn-small" onClick={() => fileRef.current?.click()}>
+                <Upload size={14} />
+                {photo ? "Change photo" : "Upload photo"}
+              </button>
+              {photo && (
+                <button type="button" className="prf-btn prf-btn-outline prf-btn-danger prf-btn-small" onClick={deletePhoto}>
+                  <Trash2 size={14} />
+                  Remove photo
+                </button>
+              )}
+            </div>
+            {!photo && <p className="prf-photo-hint">PNG or JPG, up to 5 MB.</p>}
+
+            <h2>{profile.name}</h2>
+            <span className="prf-role">{profile.designation}</span>
+
+            <ul className="prf-contact">
+              <li><Mail size={16} aria-hidden="true" /> {profile.email}</li>
+              <li><Phone size={16} aria-hidden="true" /> +91 {profile.phone}</li>
+              <li><MapPin size={16} aria-hidden="true" /> {profile.address}</li>
+              <li><CircleCheck size={16} aria-hidden="true" /> Joined {formatDate(profile.joined)}</li>
+            </ul>
+
+            <h3 className="prf-block-title">Go to</h3>
+            <div className="prf-links">
+              {QUICK_LINKS.map(({ label, path, Icon }) => (
+                <button key={path} type="button" onClick={() => navigate(path)}>
+                  <Icon size={16} aria-hidden="true" /> {label}
+                </button>
               ))}
-            </dl>
-          </section>
+            </div>
+          </aside>
 
-          <section className="spr-card" aria-labelledby="spr-academic">
-            <div className="spr-card-head">
-              <span className="spr-card-icon" aria-hidden="true"><GraduationCap size={19} /></span>
-              <h2 id="spr-academic">Course &amp; Batch</h2>
+          {/* prf-settings (was prf-main, which made every label bold) */}
+          <section className="prf-card prf-settings" aria-label="Account settings">
+            <div className="prf-tabs" role="tablist" aria-label="Settings sections">
+              {TABS.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t}
+                  onClick={() => setTab(t)}
+                >
+                  {t}
+                </button>
+              ))}
             </div>
-            <dl className="spr-list">
-              <div><dt><BookOpen size={16} aria-hidden="true" /> Course</dt><dd>{academic.course}</dd></div>
-              <div><dt><Users size={16} aria-hidden="true" /> Batch</dt><dd>{academic.batch}</dd></div>
-              <div><dt><CalendarDays size={16} aria-hidden="true" /> Class days</dt><dd>{academic.classDays}</dd></div>
-              <div><dt><CalendarDays size={16} aria-hidden="true" /> Joined on</dt><dd>{formatDate(academic.joined)}</dd></div>
-            </dl>
-            <div className="spr-card-actions">
-              <button type="button" className="spr-btn spr-btn-outline" onClick={() => navigate("/student/courses")}>
-                My Courses
-              </button>
-              <button type="button" className="spr-btn" onClick={() => navigate("/student/my-batch")}>
-                My Batch
-              </button>
-            </div>
-          </section>
 
-          <section className="spr-card spr-wide" aria-labelledby="spr-password">
-            <div className="spr-card-head">
-              <span className="spr-card-icon" aria-hidden="true"><Pencil size={19} /></span>
-              <h2 id="spr-password">Change Password</h2>
+            <div className="prf-panel" role="tabpanel">
+              {tab === "Profile" && <ProfileTab profile={profile} onSave={saveProfile} />}
+              {tab === "Security" && (
+                <SecurityTab
+                  onDone={() => setNotice({ type: "success", text: "Your password was updated." })}
+                  onLogout={() => setNotice({ type: "success", text: "That device was logged out." })}
+                />
+              )}
+              {tab === "Preferences" && <PreferencesTab prefs={prefs} onToggle={togglePref} />}
             </div>
-            <PasswordCard
-              onDone={() => setNotice({ type: "success", text: "Your password was updated." })}
-            />
           </section>
         </div>
       </div>
-
-      {editing && (
-        <EditModal profile={profile} onSave={save} onClose={() => setEditing(false)} />
-      )}
     </div>
   );
 }
 
-export default MyProfile;
+export default Profile;

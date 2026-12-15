@@ -4,6 +4,8 @@ import {
   ArrowUp,
   ArrowUpDown,
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
   CircleCheck,
   EllipsisVertical,
   Eye,
@@ -14,37 +16,27 @@ import {
   Search,
   Users,
   X,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
+
+import {
+  COURSE_BATCHES,
+  COURSE_COLORS,
+  logActivity,
+  seedBatches,
+  useStoredList,
+} from "../../../services/adminData";
 
 import "./Batches.css";
 
 /* ---------------------------------------------------------
    DATA
-   Replace this with your API response (fetch in useEffect).
-   The summary tiles are calculated from this list.
+   Batches come from the shared data layer
+   (services/adminData.js), so they survive a refresh and the
+   dashboard can read them. The summary tiles are calculated
+   from this list.
 --------------------------------------------------------- */
 
-const COURSES = ["BCA", "B.Tech", "B.Com", "MCA"];
-
-const COURSE_COLORS = {
-  BCA: "#ff6a00",
-  "B.Tech": "#1f7cf5",
-  "B.Com": "#12994a",
-  MCA: "#8a3ffc",
-};
-
-const initialBatches = [
-  { id: 1, name: "BCA-01", code: "BCA-01", course: "BCA", students: 32, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active", color: "#ff6a00" },
-  { id: 2, name: "BCA-02", code: "BCA-02", course: "BCA", students: 30, timing: "11:30 AM - 01:30 PM", days: "Mon - Fri", status: "Active", color: "#a64dff" },
-  { id: 3, name: "B.Tech-01", code: "BT-01", course: "B.Tech", students: 28, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active", color: "#1f7cf5" },
-  { id: 4, name: "B.Tech-02", code: "BT-02", course: "B.Tech", students: 26, timing: "11:30 AM - 01:30 PM", days: "Mon - Fri", status: "Active", color: "#ff1493" },
-  { id: 5, name: "B.Com-01", code: "BC-01", course: "B.Com", students: 24, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active", color: "#12994a" },
-  { id: 6, name: "B.Com-02", code: "BC-02", course: "B.Com", students: 22, timing: "11:30 AM - 01:30 PM", days: "Mon - Fri", status: "Active", color: "#f5c400" },
-  { id: 7, name: "MCA-01", code: "MCA-01", course: "MCA", students: 18, timing: "02:00 PM - 04:00 PM", days: "Mon - Fri", status: "Inactive", color: "#8a3ffc" },
-  { id: 8, name: "MCA-02", code: "MCA-02", course: "MCA", students: 15, timing: "09:00 AM - 12:00 PM", days: "Sat - Sun", status: "Active", color: "#1f7cf5" },
-];
+const COURSES = Object.keys(COURSE_BATCHES);
 
 /* ---------------------------------------------------------
    HELPERS
@@ -131,39 +123,6 @@ function SummaryTiles({ list }) {
   );
 }
 
-function RowMenu({ item, open, onToggle, onStatus, onDelete }) {
-  return (
-    <div className="bt-menu-wrap" onClick={(e) => e.stopPropagation()}>
-      <button
-        type="button"
-        className="bt-icon-btn"
-        aria-label={`More actions for ${item.name}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={onToggle}
-      >
-        <EllipsisVertical size={18} />
-      </button>
-
-      {open && (
-        <div className="bt-menu" role="menu">
-          <button type="button" role="menuitem" onClick={onStatus}>
-            {item.status === "Active" ? "Mark as inactive" : "Mark as active"}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="bt-menu-danger"
-            onClick={onDelete}
-          >
-            Delete batch
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function Modal({ title, onClose, children }) {
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
@@ -212,7 +171,7 @@ function BatchDetails({ item, onClose }) {
   );
 }
 
-function BatchForm({ initial, onSave, onClose }) {
+function BatchForm({ initial, list, onSave, onClose }) {
   const isEdit = Boolean(initial);
   const [form, setForm] = useState(initial || EMPTY_FORM);
   const [error, setError] = useState("");
@@ -228,10 +187,21 @@ function BatchForm({ initial, onSave, onClose }) {
       setError("Enter a batch name and a batch code.");
       return;
     }
+    const clash = list.some(
+      (b) =>
+        b.id !== initial?.id &&
+        b.code.toLowerCase() === form.code.trim().toLowerCase()
+    );
+    if (clash) {
+      setError("Another batch already uses this code.");
+      return;
+    }
     onSave({
       ...form,
       name: form.name.trim(),
       code: form.code.trim(),
+      timing: form.timing.trim(),
+      days: form.days.trim(),
       students: Math.max(0, Number(form.students) || 0),
     });
   };
@@ -241,11 +211,11 @@ function BatchForm({ initial, onSave, onClose }) {
       <form className="bt-form" onSubmit={submit} noValidate>
         <label>
           Batch name
-          <input name="name" value={form.name} onChange={change} placeholder="e.g. BCA-03" autoFocus />
+          <input name="name" value={form.name} onChange={change} placeholder="e.g. BCA-02" autoFocus />
         </label>
         <label>
           Batch code
-          <input name="code" value={form.code} onChange={change} placeholder="e.g. BCA-03" />
+          <input name="code" value={form.code} onChange={change} placeholder="e.g. BCA-02" />
         </label>
         <label>
           Course
@@ -295,7 +265,7 @@ function BatchForm({ initial, onSave, onClose }) {
 --------------------------------------------------------- */
 
 function Batches() {
-  const [batches, setBatches] = useState(initialBatches);
+  const [batches, setBatches] = useStoredList("batches", seedBatches);
   const [search, setSearch] = useState("");
   const [course, setCourse] = useState("All");
   const [status, setStatus] = useState("All");
@@ -304,15 +274,22 @@ function Batches() {
 
   const [viewing, setViewing] = useState(null);
   const [editing, setEditing] = useState(null); // batch object, or "new"
-  const [menuId, setMenuId] = useState(null);
+  const [menu, setMenu] = useState(null); // { id, style }
+  const [notice, setNotice] = useState(null);
 
-  // close the "more" menu when clicking anywhere else
+  /* close the row menu on outside click, scroll or resize */
   useEffect(() => {
-    if (menuId === null) return undefined;
-    const close = () => setMenuId(null);
+    if (!menu) return undefined;
+    const close = () => setMenu(null);
     document.addEventListener("click", close);
-    return () => document.removeEventListener("click", close);
-  }, [menuId]);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("click", close);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [menu]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -357,13 +334,21 @@ function Batches() {
   const saveBatch = (data) => {
     if (editing && editing !== "new") {
       setBatches((prev) =>
-        prev.map((b) => (b.id === editing.id ? { ...b, ...data } : b))
+        prev.map((b) =>
+          b.id === editing.id
+            ? { ...b, ...data, color: COURSE_COLORS[data.course] || b.color }
+            : b
+        )
       );
+      setNotice({ type: "success", text: `${data.name} was updated.` });
     } else {
       setBatches((prev) => [
         ...prev,
-        { ...data, id: Date.now(), color: COURSE_COLORS[data.course] || "#ff6a00" },
+        { ...data, id: `BAT${Date.now()}`, color: COURSE_COLORS[data.course] || "#ff6a00" },
       ]);
+      logActivity({ type: "batch", title: "Batch created", sub: `${data.course} – ${data.name}` });
+      resetFilters();
+      setNotice({ type: "success", text: `${data.name} was created.` });
     }
     setEditing(null);
   };
@@ -376,16 +361,43 @@ function Batches() {
           : b
       )
     );
-    setMenuId(null);
+    setMenu(null);
   };
 
   const deleteBatch = (item) => {
-    setMenuId(null);
+    setMenu(null);
+    if (item.students > 0) {
+      setNotice({
+        type: "error",
+        text: `${item.name} has ${item.students} students. Mark it inactive instead of deleting it.`,
+      });
+      return;
+    }
     if (window.confirm(`Delete ${item.name}? This cannot be undone.`)) {
       setBatches((prev) => prev.filter((b) => b.id !== item.id));
+      setNotice({ type: "success", text: `${item.name} was deleted.` });
     }
   };
 
+  /* Open the row menu next to its button. It is fixed-position so the
+     table's horizontal scroll never clips it, and it flips upward near
+     the bottom of the screen (same approach as the Students page). */
+  const openMenu = (e, id) => {
+    e.stopPropagation();
+    if (menu?.id === id) {
+      setMenu(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const right = window.innerWidth - rect.right;
+    const style =
+      rect.bottom + 110 > window.innerHeight
+        ? { bottom: window.innerHeight - rect.top + 6, right }
+        : { top: rect.bottom + 6, right };
+    setMenu({ id, style });
+  };
+
+  const menuBatch = menu ? batches.find((b) => b.id === menu.id) : null;
   const showingFrom = visible.length === 0 ? 0 : start + 1;
   const showingTo = Math.min(start + PAGE_SIZE, visible.length);
 
@@ -409,6 +421,15 @@ function Batches() {
             Create Batch
           </button>
         </header>
+
+        {notice && (
+          <div className={`bt-notice bt-notice-${notice.type}`} role="status">
+            <span>{notice.text}</span>
+            <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss message">
+              <X size={16} />
+            </button>
+          </div>
+        )}
 
         <SummaryTiles list={batches} />
 
@@ -539,13 +560,17 @@ function Batches() {
                         >
                           <Pencil size={17} />
                         </button>
-                        <RowMenu
-                          item={b}
-                          open={menuId === b.id}
-                          onToggle={() => setMenuId(menuId === b.id ? null : b.id)}
-                          onStatus={() => toggleStatus(b.id)}
-                          onDelete={() => deleteBatch(b)}
-                        />
+                        <button
+                          type="button"
+                          className="bt-icon-btn"
+                          aria-label={`More actions for ${b.name}`}
+                          aria-haspopup="menu"
+                          aria-expanded={menu?.id === b.id}
+                          title="More"
+                          onClick={(e) => openMenu(e, b.id)}
+                        >
+                          <EllipsisVertical size={18} />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -595,11 +620,33 @@ function Batches() {
         </div>
       </div>
 
+      {menuBatch && (
+        <div
+          className="bt-menu"
+          role="menu"
+          style={menu.style}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button type="button" role="menuitem" onClick={() => toggleStatus(menuBatch.id)}>
+            {menuBatch.status === "Active" ? "Mark as inactive" : "Mark as active"}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="bt-menu-danger"
+            onClick={() => deleteBatch(menuBatch)}
+          >
+            Delete batch
+          </button>
+        </div>
+      )}
+
       {viewing && <BatchDetails item={viewing} onClose={() => setViewing(null)} />}
 
       {editing && (
         <BatchForm
           initial={editing === "new" ? null : editing}
+          list={batches}
           onSave={saveBatch}
           onClose={() => setEditing(null)}
         />

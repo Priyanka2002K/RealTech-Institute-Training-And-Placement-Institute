@@ -42,3 +42,18 @@ export function login(email) {
 export function logout() {
   localStorage.removeItem(KEY);
 }
+/* Update existing logged-in user session */
+export function updateSession(updates) {
+  const currentSession = getSession();
+
+  if (!currentSession) return null;
+
+  const updatedSession = {
+    ...currentSession,
+    ...updates,
+  };
+
+  localStorage.setItem(KEY, JSON.stringify(updatedSession));
+
+  return updatedSession;
+}

@@ -67,6 +67,16 @@ export const COURSE_BATCHES = {
   MCA: ["MCA-01"],
   Bcom: ["Bcom-01"],
 };
+export const seedBatches = Object.entries(COURSE_BATCHES).flatMap(
+  ([course, batches]) =>
+    batches.map((batch, index) => ({
+      id: `${course}-${index + 1}`,
+      name: batch,
+      batch,
+      course,
+      status: "Active",
+    }))
+);
 
 const seedStudentsBase = [
   { id: "STU001", name: "Rahul Sharma", email: "rahul@123.com", phone: "6745364532", course: "Btech", batch: "Btech-01", joiningDate: isoDaysAgo(0), status: "Active" },
@@ -273,3 +283,11 @@ export function searchAll(raw) {
     ),
   };
 }
+export const COURSE_COLORS = [
+  "#ff8b24",
+  "#4caf50",
+  "#2196f3",
+  "#9c27b0",
+  "#f44336",
+  "#009688",
+];
