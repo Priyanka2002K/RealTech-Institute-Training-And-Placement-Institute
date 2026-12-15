@@ -317,7 +317,7 @@ input.reg-input {
   color: #222;
 }
 
-.reg-features li + li {
+.reg-features li+li {
   border-left: 1px solid #c9c5be;
 }
 
@@ -331,6 +331,7 @@ input.reg-input {
   .reg-left {
     padding-left: 32px;
   }
+
   .reg-head,
   .reg-form {
     margin-left: 20px;
@@ -344,34 +345,42 @@ input.reg-input {
     max-width: 480px;
     height: auto;
   }
+
   .reg-right {
     display: none;
   }
+
   .reg-left {
     overflow: visible;
     padding: clamp(16px, 3vh, 28px) 28px clamp(16px, 3vh, 34px);
   }
+
   .reg-logo {
     margin-left: 0;
     margin-top: 0;
     width: clamp(80px, 12vh, 110px);
   }
+
   .reg-head,
   .reg-form {
     margin-left: 0;
     margin-right: 0;
   }
+
   .reg-form {
     --g: clamp(8px, 1.8vh, 16px);
     margin-bottom: 0;
   }
+
   .reg-input,
   .reg-toggle {
     height: 38px;
   }
+
   .reg-submit {
     height: 42px;
   }
+
   .reg-google {
     height: 38px;
   }
@@ -382,6 +391,7 @@ input.reg-input {
     padding: 0;
     background: var(--cream);
   }
+
   .reg-card {
     min-height: 100vh;
     min-height: 100dvh;
@@ -389,6 +399,7 @@ input.reg-input {
     border-radius: 0;
     box-shadow: none;
   }
+
   .reg-left {
     flex: 1;
     padding: clamp(14px, 3vh, 28px) 22px;

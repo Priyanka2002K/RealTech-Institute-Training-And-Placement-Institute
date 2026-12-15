@@ -276,9 +276,8 @@ export default function Register() {
                   type="button"
                   role="radio"
                   aria-checked={role === r}
-                  className={`reg-toggle-btn ${
-                    role === r ? "active" : ""
-                  }`}
+                  className={`reg-toggle-btn ${role === r ? "active" : ""
+                    }`}
                   onClick={() => setRole(r)}
                 >
                   {r === "student" ? "Student" : "Teacher"}

@@ -921,8 +921,8 @@
   min-width: 0;
 }
 
-.nt-field > span,
-.nt-field > label {
+.nt-field>span,
+.nt-field>label {
   font-size: 13px;
   font-weight: 700;
 }
@@ -1193,7 +1193,7 @@
   margin: 0 0 16px;
 }
 
-.nt-details > div {
+.nt-details>div {
   display: flex;
   justify-content: space-between;
   gap: 16px;

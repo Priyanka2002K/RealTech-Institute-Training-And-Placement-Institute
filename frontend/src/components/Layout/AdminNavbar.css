@@ -104,7 +104,7 @@
   text-align: center;
 }
 
-.admin-search-group + .admin-search-group {
+.admin-search-group+.admin-search-group {
   margin-top: 6px;
   padding-top: 6px;
   border-top: 1px solid #eee;

@@ -27,7 +27,7 @@ import {
 } from "../../../services/adminData";
 
 import "./Dashboard.css";
-import "./DashboardExtras.css";
+
 
 /* ---------------------------------------------------------
    DATA
@@ -468,54 +468,54 @@ function TodayAttendance({ counts, total, presentPercent }) {
       </div>
 
       <div className="attendance-body">
-      <div className="attendance-summary">
-        <AttendanceDonut value={presentPercent} />
+        <div className="attendance-summary">
+          <AttendanceDonut value={presentPercent} />
 
-        <ul className="attendance-legend">
-          {legend.map((item) => (
-            <li key={item.key}>
-              <span className={`legend-dot ${item.tone}`} aria-hidden="true" />
-              <span className="legend-label">{item.label}</span>
-              <span className="legend-value">{item.value}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="batchwise">
-        <div className="batchwise-header">
-          <h3>Batch-wise Attendance</h3>
-          <Link to="/admin/attendance" className="dash-link">
-            View All <ArrowRight size={13} aria-hidden="true" />
-          </Link>
+          <ul className="attendance-legend">
+            {legend.map((item) => (
+              <li key={item.key}>
+                <span className={`legend-dot ${item.tone}`} aria-hidden="true" />
+                <span className="legend-label">{item.label}</span>
+                <span className="legend-value">{item.value}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <ul className="batchwise-list">
-          {batchAttendance.map((b) => {
-            const pct = percent(b.present, b.total);
-            return (
-              <li key={b.id} className="batchwise-row">
-                <span className="batchwise-name">{b.batch}</span>
-                <span className="batchwise-class">{b.cls}</span>
-                <span className="batchwise-count">
-                  {b.present} / {b.total}
-                </span>
-                <div
-                  className={`batchwise-track level-${levelFor(pct)}`}
-                  role="progressbar"
-                  aria-valuenow={pct}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label={`${b.batch} attendance`}
-                >
-                  <div className="batchwise-fill" style={{ width: `${pct}%` }} />
-                </div>
-                <span className="batchwise-percent">{pct}%</span>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+        <div className="batchwise">
+          <div className="batchwise-header">
+            <h3>Batch-wise Attendance</h3>
+            <Link to="/admin/attendance" className="dash-link">
+              View All <ArrowRight size={13} aria-hidden="true" />
+            </Link>
+          </div>
+
+          <ul className="batchwise-list">
+            {batchAttendance.map((b) => {
+              const pct = percent(b.present, b.total);
+              return (
+                <li key={b.id} className="batchwise-row">
+                  <span className="batchwise-name">{b.batch}</span>
+                  <span className="batchwise-class">{b.cls}</span>
+                  <span className="batchwise-count">
+                    {b.present} / {b.total}
+                  </span>
+                  <div
+                    className={`batchwise-track level-${levelFor(pct)}`}
+                    role="progressbar"
+                    aria-valuenow={pct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`${b.batch} attendance`}
+                  >
+                    <div className="batchwise-fill" style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="batchwise-percent">{pct}%</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </div>
     </section>
   );
@@ -575,9 +575,8 @@ function RecentTable() {
                     ) : col.avatar ? (
                       <span className="person-cell">
                         <span
-                          className={`person-avatar ${
-                            AVATAR_TONES[rowIndex % AVATAR_TONES.length]
-                          }`}
+                          className={`person-avatar ${AVATAR_TONES[rowIndex % AVATAR_TONES.length]
+                            }`}
                           aria-hidden="true"
                         >
                           {initials(row.name)}

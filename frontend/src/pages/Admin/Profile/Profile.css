@@ -762,7 +762,7 @@
   margin: 0;
 }
 
-.prf-details > div {
+.prf-details>div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -770,7 +770,7 @@
   border-bottom: 1px solid #eee;
 }
 
-.prf-details > div:last-child {
+.prf-details>div:last-child {
   padding-bottom: 0;
   border-bottom: none;
 }
@@ -1024,48 +1024,329 @@
 }
 
 
-.prf-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; align-items: start; }
-.prf-summary { display: flex; flex-direction: column; align-items: center; padding: 26px 22px 22px; text-align: center; }
-.prf-avatar-wrap { position: relative; margin-bottom: 14px; }
-.prf-avatar { display: flex; align-items: center; justify-content: center; width: 104px; height: 104px; overflow: hidden; color: #fff; background: var(--brand-strong); border-radius: 50%; font-size: 36px; font-weight: 700; }
-.prf-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.prf-camera { position: absolute; right: 0; bottom: 2px; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; color: #c25a00; background: var(--surface); border: 1px solid var(--brand); border-radius: 50%; cursor: pointer; }
-.prf-camera:hover { background: #fff5eb; }
-.prf-summary h2 { margin: 0 0 6px; font-size: 20px; }
-.prf-role { padding: 3px 14px; color: #c25a00; background: var(--brand-soft); border-radius: 20px; font-size: 12.5px; font-weight: 600; }
-.prf-contact { align-self: stretch; margin: 20px 0 0; padding: 16px 0 0; list-style: none; text-align: left; border-top: 1px solid var(--border); }
-.prf-contact li { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; color: var(--text-muted); overflow-wrap: anywhere; }
-.prf-contact svg { flex-shrink: 0; margin-top: 2px; color: #ef780e; }
-.prf-summary .prf-block-title { align-self: flex-start; margin-top: 18px; }
-.prf-links { display: grid; align-self: stretch; gap: 6px; }
-.prf-links button { display: flex; align-items: center; gap: 10px; padding: 9px 12px; color: var(--text); background: var(--brand-tint); border: 1px solid var(--border); border-radius: 10px; font-size: 13.5px; font-weight: 600; text-align: left; cursor: pointer; }
-.prf-links button:hover { color: var(--brand-hover); border-color: var(--brand); }
-.prf-main { padding: 0; }
-.prf-tabs { display: flex; gap: 4px; padding: 12px 16px 0; border-bottom: 1px solid var(--border); background: transparent; border-radius: 0; }
-.prf-tabs button { padding: 10px 16px; border-radius: 8px 8px 0 0; border-bottom: 3px solid transparent; font-size: 14px; }
-.prf-tabs button[aria-selected="true"] { color: var(--brand-hover); border-bottom-color: var(--brand); }
-.prf-panel { padding: 22px; }
-.prf-block-title { margin: 0 0 4px; font-size: 16px; }
-.prf-block-gap { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--border); }
-.prf-hint { margin: -4px 0 0; color: var(--text-muted); font-size: 12.5px; }
-.prf-hint.ok { color: var(--good); }
-.prf-password { display: flex; align-items: center; gap: 4px; padding-right: 6px; background: #fff; border: 1px solid var(--border-strong); border-radius: 10px; }
-.prf-password:focus-within { border-color: var(--brand); }
-.prf-password input { flex: 1; border: none; background: transparent; outline: none; }
-.prf-password button { display: inline-flex; padding: 6px; color: #444; background: transparent; border: none; border-radius: 6px; cursor: pointer; }
-.prf-password button:hover { color: var(--brand-hover); }
-.prf-sessions, .prf-prefs { margin: 12px 0 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: 10px; }
-.prf-sessions li, .prf-prefs li { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
-.prf-sessions li:last-child, .prf-prefs li:last-child { border-bottom: none; }
-.prf-sessions svg { flex-shrink: 0; color: var(--good); }
-.prf-sessions span:not(.prf-badge), .prf-prefs li > span { flex: 1; min-width: 0; }
-.prf-sessions strong, .prf-prefs strong { display: block; }
-.prf-sessions small, .prf-prefs small { display: block; margin-top: 2px; color: var(--text-muted); font-size: 12.5px; }
-.prf-badge { padding: 3px 12px; color: var(--good); background: var(--good-bg); border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.prf-prefs { margin-top: 0; }
-.prf-switch { position: relative; flex-shrink: 0; width: 46px; height: 26px; background: #cfc8bf; border: none; border-radius: 20px; cursor: pointer; transition: background 0.2s ease; }
-.prf-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; background: #fff; border-radius: 50%; transition: transform 0.2s ease; }
-.prf-switch.on { background: var(--brand); }
-.prf-switch.on::after { transform: translateX(20px); }
-@container (max-width: 900px) { .prf-layout { grid-template-columns: minmax(0, 1fr); } }
-@container (max-width: 640px) { .prf-panel { padding: 16px; } .prf-head > .prf-btn { width: 100%; } .prf-sessions li { flex-wrap: wrap; } }
+.prf-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.prf-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 26px 22px 22px;
+  text-align: center;
+}
+
+.prf-avatar-wrap {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.prf-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  overflow: hidden;
+  color: #fff;
+  background: var(--brand-strong);
+  border-radius: 50%;
+  font-size: 36px;
+  font-weight: 700;
+}
+
+.prf-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.prf-camera {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  color: #c25a00;
+  background: var(--surface);
+  border: 1px solid var(--brand);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.prf-camera:hover {
+  background: #fff5eb;
+}
+
+.prf-summary h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+
+.prf-role {
+  padding: 3px 14px;
+  color: #c25a00;
+  background: var(--brand-soft);
+  border-radius: 20px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.prf-contact {
+  align-self: stretch;
+  margin: 20px 0 0;
+  padding: 16px 0 0;
+  list-style: none;
+  text-align: left;
+  border-top: 1px solid var(--border);
+}
+
+.prf-contact li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 0;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.prf-contact svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #ef780e;
+}
+
+.prf-summary .prf-block-title {
+  align-self: flex-start;
+  margin-top: 18px;
+}
+
+.prf-links {
+  display: grid;
+  align-self: stretch;
+  gap: 6px;
+}
+
+.prf-links button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  color: var(--text);
+  background: var(--brand-tint);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.prf-links button:hover {
+  color: var(--brand-hover);
+  border-color: var(--brand);
+}
+
+.prf-main {
+  padding: 0;
+}
+
+.prf-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 12px 16px 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  border-radius: 0;
+}
+
+.prf-tabs button {
+  padding: 10px 16px;
+  border-radius: 8px 8px 0 0;
+  border-bottom: 3px solid transparent;
+  font-size: 14px;
+}
+
+.prf-tabs button[aria-selected="true"] {
+  color: var(--brand-hover);
+  border-bottom-color: var(--brand);
+}
+
+.prf-panel {
+  padding: 22px;
+}
+
+.prf-block-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.prf-block-gap {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+
+.prf-hint {
+  margin: -4px 0 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.prf-hint.ok {
+  color: var(--good);
+}
+
+.prf-password {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 6px;
+  background: #fff;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+}
+
+.prf-password:focus-within {
+  border-color: var(--brand);
+}
+
+.prf-password input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+}
+
+.prf-password button {
+  display: inline-flex;
+  padding: 6px;
+  color: #444;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.prf-password button:hover {
+  color: var(--brand-hover);
+}
+
+.prf-sessions,
+.prf-prefs {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.prf-sessions li,
+.prf-prefs li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.prf-sessions li:last-child,
+.prf-prefs li:last-child {
+  border-bottom: none;
+}
+
+.prf-sessions svg {
+  flex-shrink: 0;
+  color: var(--good);
+}
+
+.prf-sessions span:not(.prf-badge),
+.prf-prefs li>span {
+  flex: 1;
+  min-width: 0;
+}
+
+.prf-sessions strong,
+.prf-prefs strong {
+  display: block;
+}
+
+.prf-sessions small,
+.prf-prefs small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.prf-badge {
+  padding: 3px 12px;
+  color: var(--good);
+  background: var(--good-bg);
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.prf-prefs {
+  margin-top: 0;
+}
+
+.prf-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 26px;
+  background: #cfc8bf;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.prf-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+}
+
+.prf-switch.on {
+  background: var(--brand);
+}
+
+.prf-switch.on::after {
+  transform: translateX(20px);
+}
+
+@container (max-width: 900px) {
+  .prf-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 640px) {
+  .prf-panel {
+    padding: 16px;
+  }
+
+  .prf-head>.prf-btn {
+    width: 100%;
+  }
+
+  .prf-sessions li {
+    flex-wrap: wrap;
+  }
+}

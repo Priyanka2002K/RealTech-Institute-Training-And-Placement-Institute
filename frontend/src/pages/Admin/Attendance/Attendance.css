@@ -375,7 +375,7 @@
 ========================================= */
 
 /* make both cards in the row fill the same height */
-.att-grid > .att-card {
+.att-grid>.att-card {
   display: flex;
   flex-direction: column;
 }
@@ -384,14 +384,17 @@
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
   gap: 8px;
-  flex: 1; /* chart grows to fill the card */
+  flex: 1;
+  /* chart grows to fill the card */
   min-height: 260px;
-  padding-top: 10px; /* room for the 100% label */
+  padding-top: 10px;
+  /* room for the 100% label */
 }
 
 .chart-y {
   position: relative;
-  margin-bottom: 28px; /* matches the x-label row height */
+  margin-bottom: 28px;
+  /* matches the x-label row height */
   color: var(--text-muted);
   font-size: 12px;
 }
@@ -418,13 +421,11 @@
   box-shadow:
     inset 1px 0 0 var(--border-strong),
     inset 0 -1px 0 var(--border-strong);
-  background: repeating-linear-gradient(
-    to top,
-    transparent 0,
-    transparent calc(20% - 1px),
-    var(--border) calc(20% - 1px),
-    var(--border) 20%
-  );
+  background: repeating-linear-gradient(to top,
+      transparent 0,
+      transparent calc(20% - 1px),
+      var(--border) calc(20% - 1px),
+      var(--border) 20%);
 }
 
 .bar-col {

@@ -67,10 +67,10 @@ const todayIso = () => {
 const formatDate = (iso) =>
   iso
     ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-      })
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    })
     : "Not added";
 
 /* ---------------------------------------------------------
@@ -301,9 +301,9 @@ function MyProfile() {
         savePhoto(dataUrl)
           ? { type: "success", text: "Profile picture updated." }
           : {
-              type: "error",
-              text: "The picture could not be saved. Free up browser storage and try again.",
-            }
+            type: "error",
+            text: "The picture could not be saved. Free up browser storage and try again.",
+          }
       );
     } catch (err) {
       setNotice({ type: "error", text: err.message });

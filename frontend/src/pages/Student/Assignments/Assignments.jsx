@@ -268,9 +268,8 @@ function CourseDropdown({ courses, value, onChange }) {
                 type="button"
                 role="option"
                 aria-selected={selected}
-                className={`sas-course-option ${
-                  selected ? "is-selected" : ""
-                }`}
+                className={`sas-course-option ${selected ? "is-selected" : ""
+                  }`}
                 key={option}
                 onClick={() => chooseCourse(option)}
               >
@@ -334,10 +333,10 @@ function SubmitModal({ item, onSubmit, onClose }) {
   const [file, setFile] = useState(
     item.submission
       ? {
-          name: item.submission.fileName,
-          size: null,
-          rawFile: item.submission.file || null,
-        }
+        name: item.submission.fileName,
+        size: null,
+        rawFile: item.submission.file || null,
+      }
       : null
   );
 

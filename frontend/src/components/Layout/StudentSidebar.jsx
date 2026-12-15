@@ -34,7 +34,7 @@ function StudentSidebar() {
     <aside className="student-sidebar">
       <Link to="/student/dashboard" className="sidebar-logo" aria-label="Real-Tech Institute, go to dashboard">
         <img src={logoMark} alt="" className="sidebar-logo-img" />
-       
+
       </Link>
 
       <nav className="sidebar-menu" aria-label="Student navigation">

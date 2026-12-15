@@ -223,9 +223,11 @@
     max-width: 460px;
     height: auto;
   }
+
   .login-right {
     display: none;
   }
+
   .login-left {
     overflow: visible;
     padding: clamp(18px, 4vh, 32px) 28px clamp(18px, 4vh, 36px);
@@ -237,6 +239,7 @@
     padding: 0;
     background: var(--cream);
   }
+
   .login-card {
     min-height: 100vh;
     min-height: 100dvh;
@@ -244,6 +247,7 @@
     border-radius: 0;
     box-shadow: none;
   }
+
   .login-left {
     flex: 1;
     padding: clamp(18px, 4vh, 32px) 22px;

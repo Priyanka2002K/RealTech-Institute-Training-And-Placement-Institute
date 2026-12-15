@@ -636,7 +636,7 @@
   margin: 0;
 }
 
-.bt-details > div {
+.bt-details>div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -644,7 +644,7 @@
   border-bottom: 1px solid #eee;
 }
 
-.bt-details > div:last-child {
+.bt-details>div:last-child {
   padding-bottom: 0;
   border-bottom: none;
 }

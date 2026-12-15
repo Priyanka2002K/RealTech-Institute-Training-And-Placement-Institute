@@ -22,7 +22,8 @@
   flex: 1;
   min-width: 0;
   width: 100%;
-  margin-top: 70px; /* matches the 70px navbar */
+  margin-top: 70px;
+  /* matches the 70px navbar */
   padding: 20px;
   background: #f6f5f3;
   overflow-x: hidden;

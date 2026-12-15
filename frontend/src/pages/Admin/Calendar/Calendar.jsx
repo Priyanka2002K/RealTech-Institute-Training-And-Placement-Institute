@@ -1,35 +1,13 @@
 import { useMemo, useState } from "react";
 import {
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardList,
-  IndianRupee,
-  Plus,
-  Star,
-  Sun,
-  Trash2,
-  Video,
+  CalendarDays, ChevronLeft, ChevronRight, ClipboardList, IndianRupee,
+  Pencil, Plus, Star, Sun, Trash2, Video,
 } from "lucide-react";
 
 import { Empty, Modal, Notice, PageHeader, Tiles } from "../../../components/Common/PageKit";
+import { dayOffset, useStoredList } from "../../../services/adminData";
 
-/* ---------------------------------------------------------
-   DATA
-   Replace this with your API response (fetch in useEffect).
-   Dates are worked out from today so the calendar always
-   has something to show.
---------------------------------------------------------- */
-
-const pad = (n) => String(n).padStart(2, "0");
-const toIso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
-
-const dayOffset = (days) => {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return toIso(d.getFullYear(), d.getMonth(), d.getDate());
-};
-
+/* Demo events. Replace with your API response later. */
 const initialEvents = [
   { id: 1, title: "Python Programming, Batch 01", date: dayOffset(0), time: "10:00", type: "Class" },
   { id: 2, title: "Web Development, Batch 02", date: dayOffset(0), time: "14:00", type: "Class" },
@@ -45,45 +23,29 @@ const initialEvents = [
   { id: 12, title: "Fee reminder sent", date: dayOffset(-4), time: "", type: "Fee" },
 ];
 
-/* ---------------------------------------------------------
-   HELPERS
---------------------------------------------------------- */
-
 const TYPES = ["Class", "Assignment", "Fee", "Holiday", "Event"];
+const TYPE_ICONS = { Class: Video, Assignment: ClipboardList, Fee: IndianRupee, Holiday: Sun, Event: Star };
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const EMPTY_FORM = { title: "", date: "", time: "", type: "Event" };
 
+const pad = (n) => String(n).padStart(2, "0");
+const toIso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const slug = (t) => t.toLowerCase();
-
+const asDate = (iso) => new Date(`${iso}T00:00:00`);
 const formatLong = (iso) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-
+  asDate(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const formatShort = (iso) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-  });
-
+  asDate(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
 const formatTime = (t) => {
   if (!t) return "All day";
   const [h, m] = t.split(":").map(Number);
   return `${pad(((h + 11) % 12) + 1)}:${pad(m)} ${h >= 12 ? "PM" : "AM"}`;
 };
-
 const byTime = (a, b) => (a.time || "").localeCompare(b.time || "");
 
-/* ---------------------------------------------------------
-   SMALL COMPONENTS
---------------------------------------------------------- */
-
-function EventForm({ initialDate, onSave, onClose }) {
-  const [form, setForm] = useState({ ...EMPTY_FORM, date: initialDate });
+function EventForm({ event, initialDate, events, onSave, onClose }) {
+  const [form, setForm] = useState(event || { title: "", date: initialDate, time: "", type: "Event" });
   const [error, setError] = useState("");
+  const isEdit = Boolean(event);
 
   const change = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -92,17 +54,24 @@ function EventForm({ initialDate, onSave, onClose }) {
 
   const submit = (e) => {
     e.preventDefault();
-    if (!form.title.trim()) return setError("Enter a title for the event.");
+    const title = form.title.trim();
+    if (!title) return setError("Enter a title for the event.");
     if (!form.date) return setError("Choose a date.");
-    onSave({ ...form, title: form.title.trim() });
+    const duplicate = events.some(
+      (x) =>
+        x.id !== form.id && x.date === form.date && x.time === form.time &&
+        x.title.toLowerCase() === title.toLowerCase()
+    );
+    if (duplicate) return setError("This event already exists on that date and time.");
+    onSave({ ...form, title });
   };
 
   return (
-    <Modal title="Add event" onClose={onClose}>
+    <Modal title={isEdit ? "Edit event" : "Add event"} onClose={onClose}>
       <form className="pk-form" onSubmit={submit} noValidate>
         <label>
           Title
-          <input name="title" value={form.title} onChange={change} placeholder="e.g. Placement drive" autoFocus />
+          <input name="title" value={form.title} onChange={change} maxLength={80} placeholder="e.g. Placement drive" autoFocus />
         </label>
         <div className="pk-form-row">
           <label>
@@ -120,48 +89,42 @@ function EventForm({ initialDate, onSave, onClose }) {
             {TYPES.map((t) => <option key={t}>{t}</option>)}
           </select>
         </label>
-
         {error && <p className="pk-form-error" role="alert">{error}</p>}
-
         <div className="pk-form-actions">
           <button type="button" className="pk-btn pk-btn-outline" onClick={onClose}>Cancel</button>
-          <button type="submit" className="pk-btn">Add event</button>
+          <button type="submit" className="pk-btn">{isEdit ? "Save changes" : "Add event"}</button>
         </div>
       </form>
     </Modal>
   );
 }
 
-/* ---------------------------------------------------------
-   PAGE
---------------------------------------------------------- */
-
 function Calendar() {
   const today = dayOffset(0);
   const now = new Date();
 
-  const [events, setEvents] = useState(initialEvents);
+  /* saved in the browser, so events survive refresh and page changes */
+  const [events, setEvents] = useStoredList("calendar", initialEvents);
   const [cursor, setCursor] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const [selected, setSelected] = useState(today);
   const [filter, setFilter] = useState("All");
-  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(null); // event object, or "new"
   const [notice, setNotice] = useState(null);
 
-  const monthLabel = new Date(cursor.y, cursor.m, 1).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
+  const monthLabel = new Date(cursor.y, cursor.m, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
   const monthPrefix = `${cursor.y}-${pad(cursor.m + 1)}`;
 
-  /* events grouped by date, after the type filter */
+  const filtered = useMemo(
+    () => events.filter((e) => filter === "All" || e.type === filter),
+    [events, filter]
+  );
+
   const byDate = useMemo(() => {
     const map = new Map();
-    events
-      .filter((e) => filter === "All" || e.type === filter)
-      .forEach((e) => map.set(e.date, [...(map.get(e.date) || []), e]));
+    filtered.forEach((e) => map.set(e.date, [...(map.get(e.date) || []), e]));
     map.forEach((list) => list.sort(byTime));
     return map;
-  }, [events, filter]);
+  }, [filtered]);
 
   const lead = (new Date(cursor.y, cursor.m, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(cursor.y, cursor.m + 1, 0).getDate();
@@ -177,31 +140,37 @@ function Calendar() {
     { Icon: Sun, title: "Holidays", value: countType("Holiday"), note: "Institute closed", tone: "green" },
   ];
 
-  const dayEvents = [...(byDate.get(selected) || [])];
-  const upcoming = events
+  const dayEvents = byDate.get(selected) || [];
+  const upcoming = filtered
     .filter((e) => e.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date) || byTime(a, b))
     .slice(0, 5);
 
-  const moveMonth = (step) =>
-    setCursor((c) => {
-      const d = new Date(c.y, c.m + step, 1);
-      return { y: d.getFullYear(), m: d.getMonth() };
-    });
+  /* the selected day follows the month on screen */
+  const moveMonth = (step) => {
+    const d = new Date(cursor.y, cursor.m + step, 1);
+    const y = d.getFullYear();
+    const m = d.getMonth();
+    setCursor({ y, m });
+    setSelected(today.startsWith(`${y}-${pad(m + 1)}`) ? today : toIso(y, m, 1));
+  };
 
   const goToday = () => {
     setCursor({ y: now.getFullYear(), m: now.getMonth() });
     setSelected(today);
   };
 
-  const addEvent = (data) => {
-    setEvents((prev) => [...prev, { ...data, id: Date.now() }]);
+  const saveEvent = (data) => {
+    const isEdit = Boolean(data.id);
+    setEvents((prev) =>
+      isEdit ? prev.map((e) => (e.id === data.id ? data : e)) : [...prev, { ...data, id: Date.now() }]
+    );
     const [y, m] = data.date.split("-").map(Number);
     setCursor({ y, m: m - 1 });
     setSelected(data.date);
     setFilter("All");
-    setAdding(false);
-    setNotice({ type: "success", text: `${data.title} was added on ${formatShort(data.date)}.` });
+    setEditing(null);
+    setNotice({ type: "success", text: `${data.title} was ${isEdit ? "updated" : "added"} on ${formatShort(data.date)}.` });
   };
 
   const removeEvent = (item) => {
@@ -214,17 +183,10 @@ function Calendar() {
   return (
     <div className="pk-page">
       <div className="pk-container">
-        <PageHeader
-          icon={CalendarDays}
-          title="Calendar"
-          text="See classes, deadlines, holidays and events for every batch in one place."
-        >
-          <button type="button" className="pk-btn pk-btn-outline pk-btn-dark" onClick={goToday}>
-            Today
-          </button>
-          <button type="button" className="pk-btn" onClick={() => setAdding(true)}>
-            <Plus size={18} />
-            Add Event
+        <PageHeader icon={CalendarDays} title="Calendar" text="See classes, deadlines, holidays and events for every batch in one place.">
+          <button type="button" className="pk-btn pk-btn-outline pk-btn-dark" onClick={goToday}>Today</button>
+          <button type="button" className="pk-btn" onClick={() => setEditing("new")}>
+            <Plus size={18} /> Add Event
           </button>
         </PageHeader>
 
@@ -243,12 +205,9 @@ function Calendar() {
                   <ChevronRight size={18} />
                 </button>
               </div>
-
               <div className="pk-tabs" role="group" aria-label="Filter by event type">
                 {["All", ...TYPES].map((t) => (
-                  <button key={t} type="button" aria-pressed={filter === t} onClick={() => setFilter(t)}>
-                    {t}
-                  </button>
+                  <button key={t} type="button" aria-pressed={filter === t} onClick={() => setFilter(t)}>{t}</button>
                 ))}
               </div>
             </div>
@@ -287,9 +246,7 @@ function Calendar() {
             </div>
 
             <div className="pk-legend">
-              {TYPES.map((t) => (
-                <span key={t}><i className={`pk-t-${slug(t)}`} /> {t}</span>
-              ))}
+              {TYPES.map((t) => <span key={t}><i className={`pk-t-${slug(t)}`} /> {t}</span>)}
             </div>
           </section>
 
@@ -300,30 +257,34 @@ function Calendar() {
                   <span className="pk-card-icon" aria-hidden="true"><Star size={19} /></span>
                   <h2 id="cal-day">{selected === today ? "Today" : formatShort(selected)}</h2>
                 </div>
-                <button type="button" className="pk-link" onClick={() => setAdding(true)}>
-                  Add event
-                </button>
+                <button type="button" className="pk-link" onClick={() => setEditing("new")}>Add event</button>
               </div>
               <p className="pk-muted" style={{ marginBottom: 14 }}>{formatLong(selected)}</p>
 
               {dayEvents.length === 0 ? (
-                <Empty>Nothing planned for this day.</Empty>
+                <Empty>{filter === "All" ? "Nothing planned for this day." : `No ${slug(filter)} events on this day.`}</Empty>
               ) : (
                 <ul className="pk-rows">
-                  {dayEvents.map((e) => (
-                    <li key={e.id}>
-                      <span className={`pk-row-icon pk-t-${slug(e.type)}`} aria-hidden="true">
-                        {e.type === "Class" ? <Video size={18} /> : e.type === "Assignment" ? <ClipboardList size={18} /> : e.type === "Fee" ? <IndianRupee size={18} /> : e.type === "Holiday" ? <Sun size={18} /> : <Star size={18} />}
-                      </span>
-                      <span className="pk-row-text">
-                        <strong>{e.title}</strong>
-                        <small>{e.type} &middot; {formatTime(e.time)}</small>
-                      </span>
-                      <button type="button" className="pk-icon-btn is-danger" aria-label={`Delete ${e.title}`} title="Delete" onClick={() => removeEvent(e)}>
-                        <Trash2 size={16} />
-                      </button>
-                    </li>
-                  ))}
+                  {dayEvents.map((e) => {
+                    const Icon = TYPE_ICONS[e.type] || Star;
+                    return (
+                      <li key={e.id}>
+                        <span className={`pk-row-icon pk-t-${slug(e.type)}`} aria-hidden="true"><Icon size={18} /></span>
+                        <span className="pk-row-text">
+                          <strong>{e.title}</strong>
+                          <small>{e.type} &middot; {formatTime(e.time)}</small>
+                        </span>
+                        <span className="pk-row-actions pk-row-meta">
+                          <button type="button" className="pk-icon-btn" aria-label={`Edit ${e.title}`} title="Edit" onClick={() => setEditing(e)}>
+                            <Pencil size={16} />
+                          </button>
+                          <button type="button" className="pk-icon-btn is-danger" aria-label={`Delete ${e.title}`} title="Delete" onClick={() => removeEvent(e)}>
+                            <Trash2 size={16} />
+                          </button>
+                        </span>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>
@@ -341,9 +302,7 @@ function Calendar() {
                 <ul className="pk-rows">
                   {upcoming.map((e) => (
                     <li key={e.id}>
-                      <span className={`pk-row-icon pk-t-${slug(e.type)}`} aria-hidden="true">
-                        <CalendarDays size={18} />
-                      </span>
+                      <span className={`pk-row-icon pk-t-${slug(e.type)}`} aria-hidden="true"><CalendarDays size={18} /></span>
                       <span className="pk-row-text">
                         <strong>{e.title}</strong>
                         <small>{e.type}</small>
@@ -358,7 +317,15 @@ function Calendar() {
         </div>
       </div>
 
-      {adding && <EventForm initialDate={selected} onSave={addEvent} onClose={() => setAdding(false)} />}
+      {editing && (
+        <EventForm
+          event={editing === "new" ? null : editing}
+          initialDate={selected}
+          events={events}
+          onSave={saveEvent}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   );
 }

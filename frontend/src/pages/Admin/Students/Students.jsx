@@ -577,9 +577,8 @@ function Students() {
     setNotice({
       type: added.length ? "success" : "error",
       text: added.length
-        ? `Imported ${added.length} ${added.length === 1 ? "student" : "students"}${
-            skipped ? `. Skipped ${skipped} invalid or duplicate rows` : ""
-          }.`
+        ? `Imported ${added.length} ${added.length === 1 ? "student" : "students"}${skipped ? `. Skipped ${skipped} invalid or duplicate rows` : ""
+        }.`
         : "No students were imported. Check the file format and try again.",
     });
   };

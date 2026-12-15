@@ -121,9 +121,9 @@ function DetailsModal({ item, onClose, onOpen }) {
 function Notifications() {
   const navigate = useNavigate();
   const [items, setItems] = useState(() => {
-  const saved = localStorage.getItem("studentNotifications");
-  return saved ? JSON.parse(saved) : initialNotifications;
-});
+    const saved = localStorage.getItem("studentNotifications");
+    return saved ? JSON.parse(saved) : initialNotifications;
+  });
   const [tab, setTab] = useState("All");
   const [search, setSearch] = useState("");
   const [shown, setShown] = useState(STEP);
@@ -131,16 +131,16 @@ function Notifications() {
   const unread = items.filter((n) => !n.read).length;
 
   useEffect(() => {
-  localStorage.setItem("studentNotifications", JSON.stringify(items));
+    localStorage.setItem("studentNotifications", JSON.stringify(items));
 
-  const unreadCount = items.filter((n) => !n.read).length;
+    const unreadCount = items.filter((n) => !n.read).length;
 
-  window.dispatchEvent(
-    new CustomEvent("notifications-updated", {
-      detail: unreadCount,
-    })
-  );
-}, [items]);
+    window.dispatchEvent(
+      new CustomEvent("notifications-updated", {
+        detail: unreadCount,
+      })
+    );
+  }, [items]);
 
   const countFor = (t) => {
     if (t === "All") return items.length;
@@ -274,14 +274,14 @@ function Notifications() {
                       </button>
                     )}
                     <button
-  type="button"
-  className="snt-icon-btn"
-  title="Mark as read"
-  aria-label={`Mark ${n.title} as read`}
-  onClick={() => setRead(n.id, true)}
->
-  <CheckCheck size={16} />
-</button>
+                      type="button"
+                      className="snt-icon-btn"
+                      title="Mark as read"
+                      aria-label={`Mark ${n.title} as read`}
+                      onClick={() => setRead(n.id, true)}
+                    >
+                      <CheckCheck size={16} />
+                    </button>
                     <button
                       type="button"
                       className="snt-icon-btn is-danger"

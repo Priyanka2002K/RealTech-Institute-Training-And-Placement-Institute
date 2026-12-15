@@ -31,7 +31,8 @@
   padding: 0 0 24px;
   color: var(--text);
   font-family: inherit;
-  font-size: 14px; /* was 15px */
+  font-size: 14px;
+  /* was 15px */
   line-height: 1.4;
   box-sizing: border-box;
 }
@@ -134,7 +135,8 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-  margin-bottom: 20px; /* was 24px */
+  margin-bottom: 20px;
+  /* was 24px */
 }
 
 .batch-summary-item {
@@ -142,8 +144,10 @@
   align-items: center;
   gap: 14px;
   min-width: 0;
-  min-height: 80px; /* was 92px */
-  padding: 14px 18px; /* was 16px 20px */
+  min-height: 80px;
+  /* was 92px */
+  padding: 14px 18px;
+  /* was 16px 20px */
 }
 
 .summary-icon {
@@ -255,9 +259,11 @@
 .today-meeting {
   display: flex;
   align-items: center;
-  gap: 14px; /* was 18px */
+  gap: 14px;
+  /* was 18px */
   min-width: 0;
-  padding: 18px; /* was 24px */
+  padding: 18px;
+  /* was 24px */
   border-right: 1px solid var(--border-strong);
 }
 
@@ -266,7 +272,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 56px; /* was 68px */
+  width: 56px;
+  /* was 68px */
   height: 56px;
   color: var(--brand);
   background: var(--brand-soft);
@@ -574,7 +581,8 @@
 }
 
 .classes-table td {
-  padding: 12px 16px; /* was 14px 16px */
+  padding: 12px 16px;
+  /* was 14px 16px */
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
@@ -797,7 +805,7 @@
   margin: 0;
 }
 
-.modal-list > div {
+.modal-list>div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -805,7 +813,7 @@
   border-bottom: 1px solid #eee;
 }
 
-.modal-list > div:last-child {
+.modal-list>div:last-child {
   padding-bottom: 0;
   border-bottom: none;
 }

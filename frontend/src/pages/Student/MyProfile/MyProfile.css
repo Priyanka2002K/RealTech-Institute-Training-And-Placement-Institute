@@ -374,7 +374,7 @@
   margin: 0;
 }
 
-.spr-list > div {
+.spr-list>div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -382,11 +382,11 @@
   border-bottom: 1px solid var(--border);
 }
 
-.spr-list > div:first-child {
+.spr-list>div:first-child {
   padding-top: 0;
 }
 
-.spr-list > div:last-child {
+.spr-list>div:last-child {
   padding-bottom: 0;
   border-bottom: none;
 }
@@ -600,7 +600,7 @@
     padding: 16px;
   }
 
-  .spr-banner > .spr-btn {
+  .spr-banner>.spr-btn {
     width: 100%;
   }
 

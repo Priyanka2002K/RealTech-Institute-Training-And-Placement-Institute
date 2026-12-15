@@ -291,8 +291,8 @@
   flex-direction: column;
 }
 
-.todo-list > li,
-.activity-list > li {
+.todo-list>li,
+.activity-list>li {
   flex: 1 1 0;
   min-height: 64px;
 }
@@ -790,7 +790,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .dash-row-top > :last-child {
+  .dash-row-top> :last-child {
     grid-column: 1 / -1;
   }
 }
@@ -815,7 +815,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .dash-row-top > :last-child {
+  .dash-row-top> :last-child {
     grid-column: auto;
   }
 }
@@ -988,4 +988,54 @@
   .dashboard-page * {
     transition: none !important;
   }
+}
+/* Extra styles for the activity filter and submitted assignments.
+   Loaded after Dashboard.css. */
+
+.dash-card-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.dash-filter {
+  min-height: 32px;
+  padding: 4px 10px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dash-filter:hover {
+  border-color: var(--brand);
+}
+
+.activity-list.is-scroll {
+  max-height: 360px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.activity-list>.dash-empty {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.status-reviewed {
+  color: var(--good);
+  background: var(--good-bg);
+}
+
+.dash-table td.dash-empty {
+  display: table-cell;
+  text-align: center;
+  white-space: normal;
 }

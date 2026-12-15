@@ -1,10 +1,8 @@
 /* =========================================
    ADMIN FEES & PAYMENTS PAGE
-   Same tokens, spacing and patterns as Students,
-   Batches and Dashboard: header -> tiles -> card.
-   Responsive rules use container queries so they
-   follow the space left beside the sidebar.
-   FONT: inherited from `body` (Inter, see index.css).
+   Theme: Orange, Cream and White
+   Font: Inherited from body (Inter)
+   Layout: Responsive container queries
 ========================================= */
 
 .afe-page {
@@ -30,7 +28,9 @@
   --info: #0a47c9;
   --info-bg: #d8eaff;
 
-  --shadow: 0 1px 3px rgb(0 0 0 / 10%), 0 1px 2px rgb(0 0 0 / 6%);
+  --shadow: 0 1px 3px rgb(0 0 0 / 10%),
+    0 1px 2px rgb(0 0 0 / 6%);
+
   --radius-lg: 14px;
   --radius-md: 10px;
 
@@ -62,13 +62,17 @@
   font-family: inherit;
 }
 
+/* =========================================
+   01. FOCUS STYLES
+========================================= */
+
 .afe-page :focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
 /* =========================================
-   HEADER
+   02. HEADER
 ========================================= */
 
 .afe-head {
@@ -116,6 +120,10 @@
   flex-wrap: wrap;
   gap: 12px;
 }
+
+/* =========================================
+   03. BUTTONS
+========================================= */
 
 .afe-btn {
   display: inline-flex;
@@ -175,7 +183,7 @@
 }
 
 /* =========================================
-   NOTICE
+   04. NOTIFICATIONS
 ========================================= */
 
 .afe-notice {
@@ -211,7 +219,7 @@
 }
 
 /* =========================================
-   SHARED CARD LOOK
+   05. SHARED CARDS
 ========================================= */
 
 .afe-tile,
@@ -263,7 +271,7 @@
 }
 
 /* =========================================
-   SUMMARY TILES
+   06. SUMMARY TILES
 ========================================= */
 
 .afe-summary {
@@ -347,7 +355,56 @@
 }
 
 /* =========================================
-   TOOLBAR
+   07. COLLECTION PROGRESS
+========================================= */
+
+.afe-collection {
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.afe-collection-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.afe-collection-top span {
+  color: var(--text-muted);
+}
+
+.afe-bar {
+  height: 10px;
+  overflow: hidden;
+  background: #e6e0d8;
+  border-radius: 8px;
+}
+
+.afe-bar-fill {
+  height: 100%;
+  background: var(--brand);
+  border-radius: 8px;
+}
+
+.afe-bar-good .afe-bar-fill {
+  background: #12994a;
+}
+
+.afe-bar-warn .afe-bar-fill {
+  background: #f59e0b;
+}
+
+.afe-bar-bad .afe-bar-fill {
+  background: #dc2626;
+}
+
+/* =========================================
+   08. TOOLBAR AND SEARCH
 ========================================= */
 
 .afe-toolbar {
@@ -381,6 +438,8 @@
 
 .afe-search:focus-within {
   border-color: var(--brand);
+  outline: none;
+  box-shadow: none;
 }
 
 .afe-search input {
@@ -393,22 +452,102 @@
   font-size: 14px;
 }
 
-.afe-select {
+.afe-search input:focus,
+.afe-search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* =========================================
+   09. CUSTOM DROPDOWNS
+   Used for course filter and payment mode.
+========================================= */
+
+.afe-page .afe-dropdown {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.afe-page .afe-dropdown.afe-select {
   flex: 0 0 170px;
   width: 170px;
+}
+
+.afe-page .afe-dropdown-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
   min-height: 40px;
   padding: 8px 12px;
   color: var(--text);
+  text-align: left;
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
+  font-family: inherit;
   font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.afe-page .afe-dropdown-btn:hover,
+.afe-page .afe-dropdown-btn[aria-expanded="true"] {
+  border-color: var(--brand);
+}
+
+.afe-page .afe-dropdown-btn:focus-visible {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgb(255 139 34 / 22%);
+}
+
+.afe-page .afe-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 100;
+  width: 100%;
+  min-width: 100%;
+  max-height: 260px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+}
+
+.afe-page .afe-dropdown-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  color: var(--text);
+  border-radius: 6px;
+  font-size: 14px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.afe-select:hover {
-  border-color: var(--brand);
+.afe-page .afe-dropdown-option:hover,
+.afe-page .afe-dropdown-option.is-active {
+  background: var(--brand-tint);
 }
+
+.afe-page .afe-dropdown-option.is-selected {
+  color: #c25a00;
+  font-weight: 600;
+}
+
+/* =========================================
+   10. RESET BUTTON AND STATUS TABS
+========================================= */
 
 .afe-reset {
   display: inline-flex;
@@ -473,7 +612,7 @@
 }
 
 /* =========================================
-   TABLE
+   11. TABLE
 ========================================= */
 
 .afe-table-wrapper {
@@ -536,7 +675,73 @@
   font-size: 12.5px;
 }
 
-/* status pill */
+/* =========================================
+   12. STUDENT DETAILS AND AVATARS
+========================================= */
+
+.afe-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 190px;
+}
+
+.afe-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tone-blue {
+  color: #1d4ed8;
+  background: #dbe8ff;
+}
+
+.tone-green {
+  color: var(--good);
+  background: var(--good-bg);
+}
+
+.tone-red {
+  color: var(--bad);
+  background: var(--bad-bg);
+}
+
+.tone-purple {
+  color: #7c3aed;
+  background: #ece3ff;
+}
+
+.tone-orange {
+  color: #c25a00;
+  background: var(--brand-soft);
+}
+
+.tone-teal {
+  color: #0f766e;
+  background: #d5f5f1;
+}
+
+.afe-paid {
+  color: var(--good);
+  font-weight: 600;
+}
+
+.afe-owed {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+/* =========================================
+   13. STATUS PILLS
+========================================= */
+
 .afe-pill {
   display: inline-flex;
   align-items: center;
@@ -581,33 +786,10 @@
   background: #e8e4de;
 }
 
-/* progress bar */
-.afe-bar {
-  height: 8px;
-  overflow: hidden;
-  background: #e6e0d8;
-  border-radius: 8px;
-}
+/* =========================================
+   14. ROW ACTIONS
+========================================= */
 
-.afe-bar-fill {
-  height: 100%;
-  background: var(--brand);
-  border-radius: 8px;
-}
-
-.afe-bar-good .afe-bar-fill {
-  background: #12994a;
-}
-
-.afe-bar-warn .afe-bar-fill {
-  background: #f59e0b;
-}
-
-.afe-bar-bad .afe-bar-fill {
-  background: #dc2626;
-}
-
-/* row actions */
 .afe-row-actions {
   display: flex;
   align-items: center;
@@ -640,8 +822,13 @@
   border-color: #f0b5b0;
 }
 
+.afe-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 /* =========================================
-   FOOTER + PAGINATION
+   15. FOOTER AND PAGINATION
 ========================================= */
 
 .afe-footer {
@@ -700,7 +887,7 @@
 }
 
 /* =========================================
-   MODALS + FORMS
+   16. MODALS
 ========================================= */
 
 .afe-modal-overlay {
@@ -756,13 +943,17 @@
   background: #f0f0f0;
 }
 
+/* =========================================
+   17. DETAILS AND PAYMENT HISTORY
+========================================= */
+
 .afe-details {
   display: grid;
   gap: 12px;
   margin: 0;
 }
 
-.afe-details > div {
+.afe-details>div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -770,7 +961,7 @@
   border-bottom: 1px solid #eee;
 }
 
-.afe-details > div:last-child {
+.afe-details>div:last-child {
   padding-bottom: 0;
   border-bottom: none;
 }
@@ -785,6 +976,51 @@
   text-align: right;
   overflow-wrap: anywhere;
 }
+
+.afe-details-gap {
+  margin-bottom: 16px;
+}
+
+.afe-subhead {
+  margin: 18px 0 8px;
+  font-size: 14px;
+}
+
+.afe-muted {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.afe-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.afe-history li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.afe-history li:last-child {
+  border-bottom: none;
+}
+
+.afe-history small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* =========================================
+   18. PAYMENT FORMS
+========================================= */
 
 .afe-form {
   display: grid;
@@ -837,6 +1073,7 @@
 .afe-field textarea:focus {
   border-color: var(--brand);
   outline: none;
+  box-shadow: none;
 }
 
 .afe-form-error {
@@ -863,7 +1100,7 @@
 }
 
 /* =========================================
-   TABLET + MOBILE (container queries)
+   19. TABLET RESPONSIVE
 ========================================= */
 
 @container (max-width: 860px) {
@@ -871,6 +1108,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* =========================================
+   20. MOBILE RESPONSIVE
+========================================= */
 
 @container (max-width: 640px) {
   .afe-title-text h1 {
@@ -910,9 +1151,13 @@
   }
 
   .afe-search,
-  .afe-select,
   .afe-reset,
   .afe-tabs {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .afe-page .afe-dropdown.afe-select {
     flex: 1 1 100%;
     width: 100%;
   }
@@ -921,7 +1166,13 @@
     overflow-x: auto;
   }
 
-  /* table -> cards */
+  .afe-person {
+    min-width: 0;
+    text-align: left;
+  }
+
+  /* Convert table rows into mobile cards */
+
   .afe-card-table {
     overflow: visible;
     background: transparent;
@@ -1005,6 +1256,10 @@
   }
 }
 
+/* =========================================
+   21. SMALL MOBILE
+========================================= */
+
 @container (max-width: 360px) {
   .afe-summary {
     grid-template-columns: 1fr;
@@ -1017,33 +1272,12 @@
   }
 }
 
+/* =========================================
+   22. ACCESSIBILITY AND MOTION
+========================================= */
+
 @media (prefers-reduced-motion: reduce) {
   .afe-page * {
     transition: none !important;
   }
 }
-
-
-.afe-collection { margin-bottom: 20px; padding: 16px 20px; background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
-.afe-collection-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.afe-collection-top span { color: var(--text-muted); }
-.afe-bar { height: 10px; }
-.afe-person { display: flex; align-items: center; gap: 12px; min-width: 190px; }
-.afe-avatar { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; font-size: 12px; font-weight: 700; }
-.tone-blue { color: #1d4ed8; background: #dbe8ff; }
-.tone-green { color: var(--good); background: var(--good-bg); }
-.tone-red { color: var(--bad); background: var(--bad-bg); }
-.tone-purple { color: #7c3aed; background: #ece3ff; }
-.tone-orange { color: #c25a00; background: var(--brand-soft); }
-.tone-teal { color: #0f766e; background: #d5f5f1; }
-.afe-paid { color: var(--good); font-weight: 600; }
-.afe-owed { color: var(--bad); font-weight: 600; }
-.afe-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.afe-details-gap { margin-bottom: 16px; }
-.afe-subhead { margin: 18px 0 8px; font-size: 14px; }
-.afe-muted { margin: 0; color: var(--text-muted); }
-.afe-history { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: 10px; }
-.afe-history li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
-.afe-history li:last-child { border-bottom: none; }
-.afe-history small { display: block; color: var(--text-muted); font-size: 12px; }
-@container (max-width: 640px) { .afe-person { min-width: 0; text-align: left; } }
