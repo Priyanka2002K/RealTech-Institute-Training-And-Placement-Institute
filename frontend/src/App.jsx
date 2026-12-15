@@ -31,7 +31,7 @@ import AdminCourses from "./pages/Admin/Courses/Courses";
 import AdminBatches from "./pages/Admin/Batches/Batches";
 import AdminAttendance from "./pages/Admin/Attendance/Attendance";
 import AdminFees from "./pages/Admin/Fees/Fees";
-import AdminStudyMaterials from "./pages/Admin/StudyMaterial/StudyMaterials";
+import AdminStudyMaterials from "./pages/Admin/StudyMaterial/StudyMaterial";
 import AdminAssignments from "./pages/Admin/Assignments/Assignments";
 import AdminCalendar from "./pages/Admin/Calendar/Calendar";
 import AdminNotifications from "./pages/Admin/Notifications/Notifications";
