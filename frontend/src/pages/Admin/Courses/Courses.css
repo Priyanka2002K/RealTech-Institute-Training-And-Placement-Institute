@@ -1030,9 +1030,6 @@
     transition: none !important;
   }
 }
-
-
-<<<<<<< HEAD
 .crs-course-cell {
   display: flex;
   align-items: center;
@@ -1065,7 +1062,6 @@
     min-width: 0;
     text-align: left;
   }
-=======
 .crs-course-cell { display: flex; align-items: center; gap: 12px; min-width: 200px; }
 .crs-course-icon { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 36px; height: 36px; color: #ef780e; background: var(--brand-soft); border-radius: 10px; }
 .crs-desc { margin: 16px 0 0; padding: 12px 14px; color: var(--text-muted); background: var(--brand-tint); border-radius: 10px; }
@@ -1266,5 +1262,5 @@
 .crs-search input:focus {
   outline: none;
   box-shadow: none;
->>>>>>> 6a0d93c (chnages)
+}
 }
