@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Bell,
@@ -76,9 +77,6 @@ const materials = [
   { id: 3, title: "Essay Writing Guide", meta: "PDF · 1.1 MB", type: "PDF" },
 ];
 
-/* days (from today) that have a class or deadline, shown as dots */
-const EVENT_OFFSETS = [0, 2, 5, 9, 12];
-
 const stats = [
   { key: "classes", label: "Total Classes", Icon: Video, tone: "green", path: "/student/my-batch" },
   { key: "notifications", label: "Unread Notifications", Icon: Bell, tone: "blue", path: "/student/notifications" },
@@ -139,10 +137,10 @@ function Welcome({ name }) {
 
       <div className="sdb-welcome-art" aria-hidden="true">
         <svg viewBox="0 0 120 90" width="120" height="90">
-          <rect x="10" y="8" width="100" height="62" rx="6" fill="#2b2b2b" />
-          <rect x="16" y="14" width="88" height="50" rx="3" fill="#3a3a3a" />
-          <rect x="50" y="70" width="20" height="10" fill="#2b2b2b" />
-          <rect x="34" y="80" width="52" height="5" rx="2.5" fill="#2b2b2b" />
+          <rect x="10" y="8" width="100" height="62" rx="6" fill="#ff8b22" />
+          <rect x="16" y="14" width="88" height="50" rx="3" fill="#ffd2a8" />
+          <rect x="50" y="70" width="20" height="10" fill="#ff8b22" />
+          <rect x="34" y="80" width="52" height="5" rx="2.5" fill="#ff8b22" />
         </svg>
         <span className="sdb-motto">
           Learn
@@ -203,7 +201,7 @@ function ClassCard({ item }) {
       <div className="sdb-class-foot">
         <span className={`sdb-live sdb-live-${item.status.toLowerCase()}`}>
           <i aria-hidden="true" />
-          {item.status === "Live" ? "Live" : item.status}
+          {item.status}
         </span>
 
         {done ? (
@@ -371,10 +369,9 @@ function MaterialsCard() {
   );
 }
 
-
 function CalendarCard({ nextClass }) {
-  const [currentDate, setCurrentDate] = React.useState(new Date());
-  const [selectedDate, setSelectedDate] = React.useState(new Date());
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(new Date());
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -410,19 +407,11 @@ function CalendarCard({ nextClass }) {
         <h2 id="sdb-cal">Active Calendar</h2>
 
         <div className="sdb-nav">
-          <button
-            type="button"
-            onClick={() => changeMonth(-1)}
-            aria-label="Previous month"
-          >
+          <button type="button" onClick={() => changeMonth(-1)} aria-label="Previous month">
             <ChevronLeft size={16} />
           </button>
 
-          <button
-            type="button"
-            onClick={() => changeMonth(1)}
-            aria-label="Next month"
-          >
+          <button type="button" onClick={() => changeMonth(1)} aria-label="Next month">
             <ChevronRight size={16} />
           </button>
         </div>
@@ -452,11 +441,7 @@ function CalendarCard({ nextClass }) {
             <button
               key={i}
               type="button"
-              className={[
-                "sdb-cal-day",
-                isToday ? "is-today" : "",
-                isSelected ? "is-selected" : "",
-              ].join(" ")}
+              className={["sdb-cal-day", isToday ? "is-today" : "", isSelected ? "is-selected" : ""].join(" ")}
               onClick={() => setSelectedDate(date)}
               aria-pressed={isSelected}
               aria-label={date.toDateString()}
@@ -470,9 +455,7 @@ function CalendarCard({ nextClass }) {
       <div className="sdb-next">
         <strong>Selected Date: {selectedLabel}</strong>
         <small>
-          {isSameDate(selectedDate, today)
-            ? "Today"
-            : "You selected this date"}
+          {isSameDate(selectedDate, today) ? "Today" : "You selected this date"}
         </small>
       </div>
 
@@ -480,15 +463,13 @@ function CalendarCard({ nextClass }) {
         <div className="sdb-next">
           <strong>{nextClass.name} · {nextClass.batch}</strong>
           <small>
-            Today, {nextClass.time.split(" - ")[0]} ·{" "}
-            {nextClass.place.split(" · ")[0]}
+            Today, {nextClass.time.split(" - ")[0]} · {nextClass.place.split(" · ")[0]}
           </small>
         </div>
       )}
     </section>
   );
 }
-
 
 /* ---------------------------------------------------------
    PAGE

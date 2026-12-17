@@ -1,0 +1,183 @@
+
+/* ==========================================
+   COMMON DROPDOWN CSS
+   Orange and white theme
+========================================== */
+
+.common-dropdown {
+  --dropdown-brand: #ff8b22;
+  --dropdown-brand-hover: #ed7510;
+  --dropdown-brand-tint: #fff8f0;
+  --dropdown-text: #171717;
+  --dropdown-border: #c9c5be;
+  --dropdown-surface: #ffffff;
+
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  min-width: 0;
+  color: var(--dropdown-text);
+  font-family: inherit;
+  vertical-align: middle;
+}
+
+.common-dropdown,
+.common-dropdown * {
+  box-sizing: border-box;
+}
+
+/* Dropdown Button */
+
+.common-dropdown__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+
+  color: var(--dropdown-text);
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+
+  background: var(--dropdown-surface);
+  border: 1px solid var(--dropdown-border);
+  border-radius: 10px;
+
+  cursor: pointer;
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+/* Hover Effect */
+
+.common-dropdown__trigger:hover,
+.common-dropdown__trigger[aria-expanded="true"] {
+  border-color: var(--dropdown-brand);
+}
+
+/* Focus Effect */
+
+.common-dropdown__trigger:focus-visible {
+  outline: 2px solid var(--dropdown-brand);
+  outline-offset: 2px;
+  border-color: var(--dropdown-brand);
+  box-shadow: 0 0 0 3px rgb(255 139 34 / 18%);
+}
+
+/* Disabled Button */
+
+.common-dropdown__trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background: #f5f5f5;
+}
+
+/* Selected Value */
+
+.common-dropdown__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Dropdown Arrow */
+
+.common-dropdown__chevron {
+  flex: 0 0 auto;
+  color: #555555;
+  transition: transform 0.2s ease;
+}
+
+.common-dropdown__chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* Dropdown Options Container */
+
+.common-dropdown__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 1000;
+
+  width: 100%;
+  min-width: 100%;
+  max-height: 260px;
+
+  margin: 0;
+  padding: 6px;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  list-style: none;
+
+  background: var(--dropdown-surface);
+  border: 1px solid #e3e0db;
+  border-radius: 10px;
+
+  box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* Individual Option */
+
+.common-dropdown__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  min-height: 36px;
+  padding: 9px 12px;
+
+  color: var(--dropdown-text);
+  border-radius: 6px;
+
+  font-size: 14px;
+  line-height: 1.35;
+
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Option Hover */
+
+.common-dropdown__option:hover,
+.common-dropdown__option.is-active {
+  background: var(--dropdown-brand-tint);
+}
+
+/* Selected Option */
+
+.common-dropdown__option.is-selected {
+  color: #c25a00;
+  font-weight: 600;
+}
+
+/* Selected Check Icon */
+
+.common-dropdown__option svg {
+  flex: 0 0 auto;
+  color: var(--dropdown-brand-hover);
+}
+
+/* Reduced Motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .common-dropdown__trigger,
+  .common-dropdown__chevron {
+    transition: none;
+  }
+}

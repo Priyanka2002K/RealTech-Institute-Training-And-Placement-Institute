@@ -25,6 +25,9 @@ import {
   flattenSubmissions,
   loadActivities,
   loadList,
+   seedBatches,
+seedCourses,
+  seedStudents,
   seedAssignments,
 } from "../../../services/adminData";
 
@@ -786,11 +789,11 @@ function Dashboard() {
 
   const presentPercent = percent(attendanceToday.present, totalMarked);
 
-  const totals = useMemo(
+    const totals = useMemo(
     () => ({
-      students: 248,
-      courses: 8,
-      batches: 6,
+      students: loadList("students", seedStudents).length,
+      courses: loadList("courses", seedCourses).filter((c) => c.status === "Active").length,
+      batches: loadList("batches", seedBatches).filter((b) => b.status === "Active").length,
       attendance: presentPercent,
     }),
     [presentPercent]

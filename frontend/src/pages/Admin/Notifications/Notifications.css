@@ -59,7 +59,7 @@
 }
 
 .notifications-page :focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 2px solid #ff8b22;
   outline-offset: 2px;
 }
 

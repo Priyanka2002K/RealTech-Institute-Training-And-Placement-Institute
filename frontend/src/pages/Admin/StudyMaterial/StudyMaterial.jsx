@@ -9,17 +9,19 @@ import {
   Eye,
   FileText,
   Search,
-  ImageIcon,
+  Image as ImageIcon,
   Video,
   RotateCcw,
   Presentation,
   File,
   X,
 } from "lucide-react";
+
+import "./StudyMaterial.css";
+
 /* ---------------------------------------------------------
    DATA
    Replace this with your API response (fetch in useEffect).
-   Students only see materials shared with their batch.
 --------------------------------------------------------- */
 
 const dayOffset = (days) => {
@@ -139,8 +141,7 @@ function Dropdown({ label, value, options, onChange }) {
               key={o.value}
               role="option"
               aria-selected={o.value === value}
-              className={`ssm-dropdown-option ${i === active ? "is-active" : ""} ${o.value === value ? "is-selected" : ""
-                }`}
+              className={`ssm-dropdown-option ${i === active ? "is-active" : ""} ${o.value === value ? "is-selected" : ""}`}
               onMouseEnter={() => setActive(i)}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => choose(o.value)}
