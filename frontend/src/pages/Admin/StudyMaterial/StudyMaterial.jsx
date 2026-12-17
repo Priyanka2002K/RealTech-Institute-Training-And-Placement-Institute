@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import "./StudyMaterial.css";
 import {
   Bookmark,
   BookOpen,
