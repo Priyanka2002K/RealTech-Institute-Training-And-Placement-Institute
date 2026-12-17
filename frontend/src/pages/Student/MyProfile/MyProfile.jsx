@@ -110,11 +110,21 @@ const saveObj = (key, value) => {
 };
 
 const formatDate = (iso) =>
+<<<<<<< HEAD
   new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "long",
     year: "numeric",
   });
+=======
+  iso
+    ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    })
+    : "Not added";
+>>>>>>> 16aa40b231f2202902d3f866aa50e612082cb218
 
 /* ---------------------------------------------------------
    SMALL COMPONENTS
@@ -344,11 +354,22 @@ function Profile() {
     }
     try {
       const dataUrl = await fileToAvatar(file);
+<<<<<<< HEAD
       if (savePhoto(dataUrl)) {
         setNotice({ type: "success", text: "Profile picture updated." });
       } else {
         setNotice({ type: "error", text: "The picture could not be saved. Free up browser storage and try again." });
       }
+=======
+      setNotice(
+        savePhoto(dataUrl)
+          ? { type: "success", text: "Profile picture updated." }
+          : {
+            type: "error",
+            text: "The picture could not be saved. Free up browser storage and try again.",
+          }
+      );
+>>>>>>> 16aa40b231f2202902d3f866aa50e612082cb218
     } catch (err) {
       setNotice({ type: "error", text: err.message });
     }

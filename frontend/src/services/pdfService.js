@@ -33,10 +33,10 @@ export const submissionFileName = (assignment, entry) =>
 const formatDate = (iso) =>
   iso
     ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    })
     : "Not recorded";
 
 export function buildSubmissionPdf({ assignment, entry }) {

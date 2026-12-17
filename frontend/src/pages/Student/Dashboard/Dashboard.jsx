@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -77,9 +77,6 @@ const materials = [
   { id: 3, title: "Essay Writing Guide", meta: "PDF · 1.1 MB", type: "PDF" },
 ];
 
-/* days (from today) that have a class or deadline, shown as dots */
-const EVENT_OFFSETS = [0, 2, 5, 9, 12];
-
 const stats = [
   { key: "classes", label: "Total Classes", Icon: Video, tone: "green", path: "/student/my-batch" },
   { key: "notifications", label: "Unread Notifications", Icon: Bell, tone: "blue", path: "/student/notifications" },
@@ -140,10 +137,10 @@ function Welcome({ name }) {
 
       <div className="sdb-welcome-art" aria-hidden="true">
         <svg viewBox="0 0 120 90" width="120" height="90">
-          <rect x="10" y="8" width="100" height="62" rx="6" fill="#2b2b2b" />
-          <rect x="16" y="14" width="88" height="50" rx="3" fill="#3a3a3a" />
-          <rect x="50" y="70" width="20" height="10" fill="#2b2b2b" />
-          <rect x="34" y="80" width="52" height="5" rx="2.5" fill="#2b2b2b" />
+          <rect x="10" y="8" width="100" height="62" rx="6" fill="#ff8b22" />
+          <rect x="16" y="14" width="88" height="50" rx="3" fill="#ffd2a8" />
+          <rect x="50" y="70" width="20" height="10" fill="#ff8b22" />
+          <rect x="34" y="80" width="52" height="5" rx="2.5" fill="#ff8b22" />
         </svg>
         <span className="sdb-motto">
           Learn
@@ -204,7 +201,7 @@ function ClassCard({ item }) {
       <div className="sdb-class-foot">
         <span className={`sdb-live sdb-live-${item.status.toLowerCase()}`}>
           <i aria-hidden="true" />
-          {item.status === "Live" ? "Live" : item.status}
+          {item.status}
         </span>
 
         {done ? (
@@ -373,62 +370,101 @@ function MaterialsCard() {
 }
 
 function CalendarCard({ nextClass }) {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  const today = now.getDate();
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(new Date());
 
-  const label = now.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-  const lead = new Date(y, m, 1).getDay(); // Sunday first
-  const daysInMonth = new Date(y, m + 1, 0).getDate();
-  const cells = Math.ceil((lead + daysInMonth) / 7) * 7;
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+  const today = new Date();
 
-  const marked = useMemo(() => {
-    const set = new Set();
-    EVENT_OFFSETS.forEach((o) => {
-      const d = new Date();
-      d.setDate(d.getDate() + o);
-      if (d.getMonth() === m && d.getFullYear() === y) set.add(d.getDate());
-    });
-    return set;
-  }, [m, y]);
+  const label = currentDate.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+
+  const isSameDate = (a, b) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+
+  const changeMonth = (offset) => {
+    setCurrentDate(new Date(year, month + offset, 1));
+  };
+
+  const selectedLabel = selectedDate.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 
   return (
     <section className="sdb-card" aria-labelledby="sdb-cal">
       <div className="sdb-card-head">
         <h2 id="sdb-cal">Active Calendar</h2>
-        <span className="sdb-nav" aria-hidden="true">
-          <ChevronLeft size={13} />
-          <ChevronRight size={13} />
-        </span>
+
+        <div className="sdb-nav">
+          <button type="button" onClick={() => changeMonth(-1)} aria-label="Previous month">
+            <ChevronLeft size={16} />
+          </button>
+
+          <button type="button" onClick={() => changeMonth(1)} aria-label="Next month">
+            <ChevronRight size={16} />
+          </button>
+        </div>
       </div>
 
       <p className="sdb-cal-month">{label}</p>
 
       <div className="sdb-cal-grid" role="grid" aria-label={label}>
-        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
-          <span key={i} className="sdb-cal-wd" aria-hidden="true">{d}</span>
+        {["S", "M", "T", "W", "T", "F", "S"].map((day, i) => (
+          <span key={i} className="sdb-cal-wd">
+            {day}
+          </span>
         ))}
+
         {Array.from({ length: cells }, (_, i) => {
-          const day = i - lead + 1;
-          if (day < 1 || day > daysInMonth) return <span key={i} />;
-          const cls = [
-            "sdb-cal-day",
-            day === today ? "is-today" : "",
-            marked.has(day) && day !== today ? "has-event" : "",
-          ].join(" ");
+          const day = i - firstDay + 1;
+
+          if (day < 1 || day > daysInMonth) {
+            return <span key={i} />;
+          }
+
+          const date = new Date(year, month, day);
+          const isToday = isSameDate(date, today);
+          const isSelected = isSameDate(date, selectedDate);
+
           return (
-            <span key={i} className={cls} aria-current={day === today ? "date" : undefined}>
+            <button
+              key={i}
+              type="button"
+              className={["sdb-cal-day", isToday ? "is-today" : "", isSelected ? "is-selected" : ""].join(" ")}
+              onClick={() => setSelectedDate(date)}
+              aria-pressed={isSelected}
+              aria-label={date.toDateString()}
+            >
               {day}
-            </span>
+            </button>
           );
         })}
+      </div>
+
+      <div className="sdb-next">
+        <strong>Selected Date: {selectedLabel}</strong>
+        <small>
+          {isSameDate(selectedDate, today) ? "Today" : "You selected this date"}
+        </small>
       </div>
 
       {nextClass && (
         <div className="sdb-next">
           <strong>{nextClass.name} · {nextClass.batch}</strong>
-          <small>Today, {nextClass.time.split(" - ")[0]} · {nextClass.place.split(" · ")[0]}</small>
+          <small>
+            Today, {nextClass.time.split(" - ")[0]} · {nextClass.place.split(" · ")[0]}
+          </small>
         </div>
       )}
     </section>

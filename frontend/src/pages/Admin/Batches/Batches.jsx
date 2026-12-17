@@ -19,11 +19,17 @@ import {
 } from "lucide-react";
 
 import {
+<<<<<<< HEAD
   COURSE_BATCHES,
   COURSE_COLORS,
   logActivity,
   seedBatches,
   useStoredList,
+=======
+COURSE_BATCHES,
+seedBatches,
+useStoredList,
+>>>>>>> 16aa40b231f2202902d3f866aa50e612082cb218
 } from "../../../services/adminData";
 
 import "./Batches.css";
@@ -37,6 +43,28 @@ import "./Batches.css";
 --------------------------------------------------------- */
 
 const COURSES = Object.keys(COURSE_BATCHES);
+<<<<<<< HEAD
+=======
+
+const COURSE_COLORS = {
+  BCA: "#ff6a00",
+ Btech: "#1f7cf5",
+ Bcs: "#12994a",
+ Bcom: "#8a3ffc",
+  MCA: "#8a3ffc",
+};
+
+const initialBatches = [
+  { id: 1, name: "BCA-01", code: "BCA-01", course: "BCA", students: 32, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active", color: "#ff6a00" },
+  { id: 2, name: "BCA-02", code: "BCA-02", course: "BCA", students: 30, timing: "11:30 AM - 01:30 PM", days: "Mon - Fri", status: "Active", color: "#a64dff" },
+  { id: 3, name: "B.Tech-01", code: "BT-01", course: "B.Tech", students: 28, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active", color: "#1f7cf5" },
+  { id: 4, name: "B.Tech-02", code: "BT-02", course: "B.Tech", students: 26, timing: "11:30 AM - 01:30 PM", days: "Mon - Fri", status: "Active", color: "#ff1493" },
+  { id: 5, name: "B.Com-01", code: "BC-01", course: "B.Com", students: 24, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active", color: "#12994a" },
+  { id: 6, name: "B.Com-02", code: "BC-02", course: "B.Com", students: 22, timing: "11:30 AM - 01:30 PM", days: "Mon - Fri", status: "Active", color: "#f5c400" },
+  { id: 7, name: "MCA-01", code: "MCA-01", course: "MCA", students: 18, timing: "02:00 PM - 04:00 PM", days: "Mon - Fri", status: "Inactive", color: "#8a3ffc" },
+  { id: 8, name: "MCA-02", code: "MCA-02", course: "MCA", students: 15, timing: "09:00 AM - 12:00 PM", days: "Sat - Sun", status: "Active", color: "#1f7cf5" },
+];
+>>>>>>> 16aa40b231f2202902d3f866aa50e612082cb218
 
 /* ---------------------------------------------------------
    HELPERS
@@ -219,11 +247,22 @@ function BatchForm({ initial, list, onSave, onClose }) {
         </label>
         <label>
           Course
-          <select name="course" value={form.course} onChange={change}>
-            {COURSES.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
+         <BtDropdown
+  ariaLabel="Select course"
+  value={form.course}
+  options={COURSES.map((c) => ({
+    value: c,
+    label: c,
+  }))}
+  onChange={(value) =>
+    change({
+      target: {
+        name: "course",
+        value,
+      },
+    })
+  }
+/>
         </label>
         <label>
           Students
@@ -239,10 +278,22 @@ function BatchForm({ initial, list, onSave, onClose }) {
         </label>
         <label>
           Status
-          <select name="status" value={form.status} onChange={change}>
-            <option>Active</option>
-            <option>Inactive</option>
-          </select>
+         <BtDropdown
+  ariaLabel="Select status"
+  value={form.status}
+  options={[
+    { value: "Active", label: "Active" },
+    { value: "Inactive", label: "Inactive" },
+  ]}
+  onChange={(value) =>
+    change({
+      target: {
+        name: "status",
+        value,
+      },
+    })
+  }
+/>
         </label>
 
         {error && <p className="bt-form-error" role="alert">{error}</p>}
@@ -263,7 +314,46 @@ function BatchForm({ initial, list, onSave, onClose }) {
 /* ---------------------------------------------------------
    PAGE
 --------------------------------------------------------- */
+function BtDropdown({ value, options, onChange, ariaLabel }) {
+  const [open, setOpen] = useState(false);
 
+  return (
+    <div className="bt-dropdown">
+      <button
+        type="button"
+        className="bt-select bt-dropdown-trigger"
+        aria-label={ariaLabel}
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span>{options.find((o) => o.value === value)?.label ?? value}</span>
+        <span>⌄</span>
+      </button>
+
+      {open && (
+        <div className="bt-dropdown-menu" role="listbox">
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="option"
+              aria-selected={value === option.value}
+              className={`bt-dropdown-option ${
+                value === option.value ? "selected" : ""
+              }`}
+              onClick={() => {
+                onChange(option.value);
+                setOpen(false);
+              }}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 function Batches() {
   const [batches, setBatches] = useStoredList("batches", seedBatches);
   const [search, setSearch] = useState("");
@@ -449,35 +539,32 @@ function Batches() {
                 }}
               />
             </label>
+<BtDropdown
+  ariaLabel="Filter by course"
+  value={course}
+  options={[
+    { value: "All", label: "All courses" },
+    ...COURSES.map((c) => ({ value: c, label: c })),
+  ]}
+  onChange={(value) => {
+    setCourse(value);
+    setPage(1);
+  }}
+/>
 
-            <select
-              className="bt-select"
-              aria-label="Filter by course"
-              value={course}
-              onChange={(e) => {
-                setCourse(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="All">All courses</option>
-              {COURSES.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-
-            <select
-              className="bt-select"
-              aria-label="Filter by status"
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="All">All status</option>
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-            </select>
+            <BtDropdown
+  ariaLabel="Filter by status"
+  value={status}
+  options={[
+    { value: "All", label: "All status" },
+    { value: "Active", label: "Active" },
+    { value: "Inactive", label: "Inactive" },
+  ]}
+  onChange={(value) => {
+    setStatus(value);
+    setPage(1);
+  }}
+/>
 
             <button type="button" className="bt-reset" onClick={resetFilters}>
               <RotateCcw size={15} />

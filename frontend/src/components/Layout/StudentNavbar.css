@@ -238,7 +238,8 @@
 
 /* focus rings */
 .student-navbar-search input:focus-visible {
-  outline: none; /* the whole search box gets the orange border instead */
+  outline: none;
+  /* the whole search box gets the orange border instead */
 }
 
 .student-navbar-bell:focus-visible,
@@ -246,7 +247,7 @@
 .student-navbar-mic:focus-visible,
 .student-navbar-clear:focus-visible,
 .student-navbar-menu button:focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 2px solid #ff8b22;
   outline-offset: 2px;
 }
 

@@ -28,6 +28,8 @@ import {
   Users,
   X,
   FileText,
+  Check,
+ChevronDown,
 } from "lucide-react";
 
 import "./Notifications.css";
@@ -368,7 +370,8 @@ function Composer({ initialMode, editing, onSubmit, onClose, closeLabel }) {
   }));
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
-
+const [audienceOpen, setAudienceOpen] = useState(false);
+const audienceRef = useRef(null);
   const messageRef = useRef(null);
   const fileRef = useRef(null);
 
@@ -545,14 +548,41 @@ function Composer({ initialMode, editing, onSubmit, onClose, closeLabel }) {
             </datalist>
           </>
         ) : (
-          <select
-            value={form.audience}
-            onChange={(e) => setField("audience", e.target.value)}
-          >
-            {audienceOptions(mode, form.audience).map((option) => (
-              <option key={option} value={option}>{option}</option>
-            ))}
-          </select>
+         <div className="nt-audience-dropdown" ref={audienceRef}>
+  <button
+    type="button"
+    className="nt-audience-btn"
+    aria-expanded={audienceOpen}
+    onClick={() => setAudienceOpen((prev) => !prev)}
+  >
+    <span>{form.audience || "Select Audience"}</span>
+    <ChevronDown
+      size={16}
+      className={audienceOpen ? "rotated" : ""}
+    />
+  </button>
+
+  {audienceOpen && (
+    <div className="nt-audience-menu">
+      {audienceOptions(mode, form.audience).map((option) => (
+        <button
+          type="button"
+          key={option}
+          className={`nt-audience-option ${
+            form.audience === option ? "selected" : ""
+          }`}
+          onClick={() => {
+            setField("audience", option);
+            setAudienceOpen(false);
+          }}
+        >
+          {option}
+          {form.audience === option && <Check size={15} />}
+        </button>
+      ))}
+    </div>
+  )}
+</div>
         )}
       </label>
 
@@ -685,6 +715,8 @@ function Notifications() {
 
   const [statusFilter, setStatusFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
+  const [typeOpen, setTypeOpen] = useState(false);
+const typeRef = useRef(null);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState({ key: null, dir: "asc" });
   const [page, setPage] = useState(1);
@@ -1052,20 +1084,44 @@ function Notifications() {
                   />
                 </label>
 
-                <select
-                  className="nt-select"
-                  aria-label="Filter by type"
-                  value={typeFilter}
-                  onChange={(e) => {
-                    setTypeFilter(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="All">All types</option>
-                  {TYPE_OPTIONS.map((t) => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
+                <div className="nt-audience-dropdown" ref={typeRef}>
+  <button
+    type="button"
+    className="nt-audience-btn"
+    aria-expanded={typeOpen}
+    onClick={() => setTypeOpen((prev) => !prev)}
+  >
+    <span>
+      {typeFilter === "All" ? "All types" : typeFilter}
+    </span>
+    <ChevronDown
+      size={16}
+      className={typeOpen ? "rotated" : ""}
+    />
+  </button>
+
+  {typeOpen && (
+    <div className="nt-audience-menu">
+      {["All", ...TYPE_OPTIONS].map((option) => (
+        <button
+          type="button"
+          key={option}
+          className={`nt-audience-option ${
+            typeFilter === option ? "selected" : ""
+          }`}
+          onClick={() => {
+            setTypeFilter(option);
+            setTypeOpen(false);
+            setPage(1);
+          }}
+        >
+          {option === "All" ? "All types" : option}
+          {typeFilter === option && <Check size={15} />}
+        </button>
+      ))}
+    </div>
+  )}
+</div>
 
                 <button type="button" className="nt-reset" onClick={resetFilters}>
                   <RotateCcw size={15} />

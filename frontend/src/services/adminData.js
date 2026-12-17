@@ -283,6 +283,7 @@ export function searchAll(raw) {
     ),
   };
 }
+<<<<<<< HEAD
 export const COURSE_COLORS = [
   "#ff8b24",
   "#4caf50",
@@ -290,4 +291,19 @@ export const COURSE_COLORS = [
   "#9c27b0",
   "#f44336",
   "#009688",
+=======
+/* ---------------------------------------------------------
+   BATCHES
+   Course names match COURSE_BATCHES so Students, Courses,
+   Fees and Batches all use the same names.
+--------------------------------------------------------- */
+export const seedBatches = [
+  { id: 1, name: "BCA-01",   code: "BCA-01",   course: "BCA",   students: 32, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active",   color: "#ff6a00" },
+  { id: 2, name: "Btech-01", code: "BT-01",    course: "Btech", students: 28, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active",   color: "#1f7cf5" },
+  { id: 3, name: "Btech-02", code: "BT-02",    course: "Btech", students: 26, timing: "11:30 AM - 01:30 PM", days: "Mon - Fri", status: "Active",   color: "#a64dff" },
+  { id: 4, name: "Bcs-01",   code: "BCS-01",   course: "Bcs",   students: 24, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active",   color: "#12994a" },
+  { id: 5, name: "Bcs-02",   code: "BCS-02",   course: "Bcs",   students: 22, timing: "11:30 AM - 01:30 PM", days: "Mon - Fri", status: "Active",   color: "#f5c400" },
+  { id: 6, name: "Bcom-01",  code: "BCOM-01",  course: "Bcom",  students: 22, timing: "02:00 PM - 04:00 PM", days: "Mon - Fri", status: "Active",   color: "#8a3ffc" },
+  { id: 7, name: "MCA-01",   code: "MCA-01",   course: "MCA",   students: 18, timing: "09:00 AM - 12:00 PM", days: "Sat - Sun", status: "Inactive", color: "#1f7cf5" },
+>>>>>>> 16aa40b231f2202902d3f866aa50e612082cb218
 ];

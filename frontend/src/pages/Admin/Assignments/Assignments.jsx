@@ -33,7 +33,6 @@ import {
 } from "../../../services/pdfService";
 
 import "./Assignments.css";
-import "./AssignmentsExtras.css";
 
 /* ---------------------------------------------------------
    DATA

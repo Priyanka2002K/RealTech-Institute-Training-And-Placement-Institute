@@ -26,13 +26,6 @@ import { useAdminSearch } from "../../../hooks/useAdminSearch";
 import "./Courses.css";
 
 /* ---------------------------------------------------------
-   DATA
-   Courses come from the shared data layer
-   (services/adminData.js). Every number on the page is
-   calculated from this list.
---------------------------------------------------------- */
-
-/* ---------------------------------------------------------
    HELPERS
 --------------------------------------------------------- */
 
@@ -159,7 +152,15 @@ function CourseForm({ initial, list, onSave, onClose }) {
   const [error, setError] = useState("");
 
   const change = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+
+    if (name === "fee") {
+      const rawValue = value.replace(/,/g, "").replace(/\D/g, "");
+      setForm({ ...form, fee: rawValue });
+    } else {
+      setForm({ ...form, [name]: value });
+    }
+
     setError("");
   };
 
@@ -205,7 +206,18 @@ function CourseForm({ initial, list, onSave, onClose }) {
         <div className="crs-form-row">
           <label>
             Total fee (₹)
-            <input name="fee" type="number" min="0" value={form.fee} onChange={change} />
+            <input
+              name="fee"
+              type="text"
+              inputMode="numeric"
+              value={
+                form.fee === ""
+                  ? ""
+                  : Number(String(form.fee).replace(/,/g, "")).toLocaleString("en-IN")
+              }
+              onChange={change}
+              placeholder="e.g. 10,000"
+            />
           </label>
           <label>
             Status
@@ -232,6 +244,48 @@ function CourseForm({ initial, list, onSave, onClose }) {
         </div>
       </form>
     </Modal>
+  );
+}
+
+/* Custom duration filter (themed hover instead of the browser's blue list) */
+function DurationDropdown({ duration, durations, onChange }) {
+  const [open, setOpen] = useState(false);
+
+  const options = ["All", ...durations];
+
+  return (
+    <div className="crs-duration-dropdown">
+      <button
+        type="button"
+        className="crs-select crs-duration-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <span>{duration === "All" ? "All durations" : duration}</span>
+        <span className="crs-duration-arrow">⌄</span>
+      </button>
+
+      {open && (
+        <div className="crs-duration-menu" role="listbox">
+          {options.map((item) => (
+            <button
+              type="button"
+              role="option"
+              aria-selected={duration === item}
+              key={item}
+              className={duration === item ? "crs-duration-option selected" : "crs-duration-option"}
+              onClick={() => {
+                onChange(item);
+                setOpen(false);
+              }}
+            >
+              {item === "All" ? "All durations" : item}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -388,20 +442,14 @@ function Courses() {
               />
             </label>
 
-            <select
-              className="crs-select"
-              aria-label="Filter by duration"
-              value={duration}
-              onChange={(e) => {
-                setDuration(e.target.value);
+            <DurationDropdown
+              duration={duration}
+              durations={durations}
+              onChange={(value) => {
+                setDuration(value);
                 setPage(1);
               }}
-            >
-              <option value="All">All durations</option>
-              {durations.map((d) => (
-                <option key={d} value={d}>{d}</option>
-              ))}
-            </select>
+            />
 
             <button type="button" className="crs-reset" onClick={resetFilters}>
               <RotateCcw size={15} />

@@ -715,9 +715,15 @@ function Students() {
     setNotice({
       type: added.length ? "success" : "error",
       text: added.length
+<<<<<<< HEAD
         ? `Imported ${added.length} ${added.length === 1 ? "student" : "students"}${skipped ? `. Skipped ${skipped} rows (invalid, duplicate, or unknown course or batch)` : ""
         }.`
         : "No students were imported. Check the file format, course and batch names, and try again.",
+=======
+        ? `Imported ${added.length} ${added.length === 1 ? "student" : "students"}${skipped ? `. Skipped ${skipped} invalid or duplicate rows` : ""
+        }.`
+        : "No students were imported. Check the file format and try again.",
+>>>>>>> 16aa40b231f2202902d3f866aa50e612082cb218
     });
   };
 

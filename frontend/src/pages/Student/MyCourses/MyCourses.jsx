@@ -459,11 +459,11 @@ function MyCourses() {
   const inProgress = course && done < total ? 1 : 0;
   const stats = course
     ? [
-        { Icon: BookOpen, title: "Total Lessons", value: total, tone: "orange" },
-        { Icon: CircleCheck, title: "Completed", value: done, tone: "green" },
-        { Icon: Clock, title: "In Progress", value: inProgress, tone: "purple" },
-        { Icon: Hourglass, title: "Remaining", value: total - done - inProgress, tone: "red" },
-      ]
+      { Icon: BookOpen, title: "Total Lessons", value: total, tone: "orange" },
+      { Icon: CircleCheck, title: "Completed", value: done, tone: "green" },
+      { Icon: Clock, title: "In Progress", value: inProgress, tone: "purple" },
+      { Icon: Hourglass, title: "Remaining", value: total - done - inProgress, tone: "red" },
+    ]
     : [];
 
   return (

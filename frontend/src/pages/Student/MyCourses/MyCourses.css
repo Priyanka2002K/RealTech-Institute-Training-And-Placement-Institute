@@ -58,7 +58,7 @@
 }
 
 .mcs-page :focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 2px solid #ff8b22;
   outline-offset: 2px;
 }
 
@@ -239,8 +239,8 @@
 }
 
 .mcs-thumb-java {
-  color: #ff9d3d;
-  background: linear-gradient(135deg, #111827, #374151);
+  color: #fff;
+  background: linear-gradient(135deg, #c25a00, #ff8b22);
 }
 
 .mcs-thumb-python {
@@ -719,7 +719,7 @@
   margin: 0;
 }
 
-.mcs-details > div {
+.mcs-details>div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -727,7 +727,7 @@
   border-bottom: 1px solid #eee;
 }
 
-.mcs-details > div:last-child {
+.mcs-details>div:last-child {
   padding-bottom: 0;
   border-bottom: none;
 }

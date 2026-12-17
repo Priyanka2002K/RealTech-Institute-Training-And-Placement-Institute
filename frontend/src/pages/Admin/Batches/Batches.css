@@ -58,7 +58,7 @@
 }
 
 .batches-page :focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 2px solid #ff8b22;
   outline-offset: 2px;
 }
 
@@ -636,7 +636,7 @@
   margin: 0;
 }
 
-.bt-details > div {
+.bt-details>div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -644,7 +644,7 @@
   border-bottom: 1px solid #eee;
 }
 
-.bt-details > div:last-child {
+.bt-details>div:last-child {
   padding-bottom: 0;
   border-bottom: none;
 }
@@ -854,4 +854,86 @@
   .batches-page * {
     transition: none !important;
   }
+}
+.bt-dropdown {
+  position: relative;
+  flex: 0 0 160px;
+  width: 160px;
+}
+
+.bt-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.bt-dropdown-trigger span:first-child {
+  flex: 1;
+}
+
+.bt-dropdown-trigger span:last-child {
+  font-size: 24px;
+  font-weight: 700;
+  margin-left: auto;
+  line-height: 1;
+   transform: translateY(-6px);
+}
+.bt-dropdown-trigger:hover {
+  color: var(--brand-hover);
+  border-color: var(--brand);
+  background: var(--brand-tint);
+}
+
+.bt-dropdown-trigger:focus,
+.bt-dropdown-trigger:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.bt-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 100;
+  width: 100%;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.bt-dropdown-option {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  color: var(--text);
+  background: #fff;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.bt-dropdown-option:hover {
+  color: #fff;
+  background: #ff8b22;
+}
+
+.bt-dropdown-option.selected {
+  color: #c25a00;
+  background: #fff1e6;
+}
+.bt-search:focus-within {
+  border-color: #ffb36b !important;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(255, 139, 34, 0.08);
+}
+
+.bt-search input:focus {
+  outline: none;
+  box-shadow: none;
 }

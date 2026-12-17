@@ -1,4 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
 body,
 button,
 input,
@@ -6,8 +7,13 @@ select,
 textarea {
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
-/* Optional: a lighter page background so the white cards stand out */
-.main-content, /* use whatever class wraps your page area */
+
 body {
   background: #fdf8f2;
+}
+
+/* One focus colour for the whole app (keyboard focus ring).
+   Only the colour changes, so inputs that hide the ring stay hidden. */
+#root :focus-visible {
+  outline-color: #ff8b22;
 }

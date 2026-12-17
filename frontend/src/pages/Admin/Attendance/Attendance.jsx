@@ -215,9 +215,8 @@ function Dropdown({ label, value, options, onChange }) {
               key={o.value}
               role="option"
               aria-selected={o.value === value}
-              className={`att-dropdown-option ${i === active ? "is-active" : ""} ${
-                o.value === value ? "is-selected" : ""
-              }`}
+              className={`att-dropdown-option ${i === active ? "is-active" : ""} ${o.value === value ? "is-selected" : ""
+                }`}
               onMouseEnter={() => setActive(i)}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => choose(o.value)}

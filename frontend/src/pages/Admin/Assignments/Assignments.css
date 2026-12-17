@@ -63,7 +63,7 @@
 }
 
 .asg-page :focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 2px solid #ff8b22;
   outline-offset: 2px;
 }
 
@@ -762,7 +762,7 @@
   margin: 0;
 }
 
-.asg-details > div {
+.asg-details>div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -770,7 +770,7 @@
   border-bottom: 1px solid #eee;
 }
 
-.asg-details > div:last-child {
+.asg-details>div:last-child {
   padding-bottom: 0;
   border-bottom: none;
 }
@@ -1024,15 +1024,165 @@
 }
 
 
-.asg-title-cell { display: flex; flex-direction: column; gap: 3px; min-width: 180px; }
-.asg-title-cell strong { font-size: 14px; }
-.asg-title-cell small { color: var(--text-muted); font-size: 12px; }
-.asg-progress { display: flex; flex-direction: column; gap: 6px; min-width: 130px; }
-.asg-desc { margin: 16px 0 0; padding: 12px 14px; color: var(--text-muted); background: var(--brand-tint); border-radius: 10px; }
-.asg-subhead { margin: 20px 0 8px; font-size: 14px; }
-.asg-entries { margin: 0 0 16px; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: 10px; }
-.asg-entries li { display: grid; grid-template-columns: minmax(0, 1fr) auto 140px; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
-.asg-entries li:last-child { border-bottom: none; }
-.asg-entries-gap { display: block; }
-@container (max-width: 640px) { .asg-title-cell { min-width: 0; text-align: right; } .asg-progress { min-width: 0; width: 60%; } }
-@media (max-width: 560px) { .asg-entries li { grid-template-columns: minmax(0, 1fr) auto; } .asg-entries li .asg-btn { grid-column: 1 / -1; } .asg-entries-gap { display: none; } }
+.asg-title-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 180px;
+}
+
+.asg-title-cell strong {
+  font-size: 14px;
+}
+
+.asg-title-cell small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.asg-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 130px;
+}
+
+.asg-desc {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  color: var(--text-muted);
+  background: var(--brand-tint);
+  border-radius: 10px;
+}
+
+.asg-subhead {
+  margin: 20px 0 8px;
+  font-size: 14px;
+}
+
+.asg-entries {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.asg-entries li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 140px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.asg-entries li:last-child {
+  border-bottom: none;
+}
+
+.asg-entries-gap {
+  display: block;
+}
+
+@container (max-width: 640px) {
+  .asg-title-cell {
+    min-width: 0;
+    text-align: right;
+  }
+
+  .asg-progress {
+    min-width: 0;
+    width: 60%;
+  }
+}
+
+@media (max-width: 560px) {
+  .asg-entries li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .asg-entries li .asg-btn {
+    grid-column: 1 / -1;
+  }
+
+  .asg-entries-gap {
+    display: none;
+  }
+}
+
+/* Extra styles for the focused-assignment banner and PDF viewer.
+   Loaded after Assignments.css. */
+
+.asg-focus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  color: #c25a00;
+  background: var(--brand-tint);
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+}
+
+.asg-focus strong {
+  color: var(--text);
+}
+
+.asg-modal-pdf {
+  max-width: 920px;
+}
+
+.asg-pdf-frame {
+  display: block;
+  width: 100%;
+  height: 65vh;
+  min-height: 320px;
+  background: #f3efe9;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.asg-pdf-note {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+a.asg-btn {
+  text-decoration: none;
+}
+
+.asg-entries li {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.asg-entries li.is-focus {
+  background: var(--brand-tint);
+}
+
+.asg-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+@media (max-width: 560px) {
+  .asg-entries li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .asg-entry-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .asg-pdf-frame {
+    height: 55vh;
+  }
+}

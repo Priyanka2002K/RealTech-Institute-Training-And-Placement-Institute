@@ -58,7 +58,7 @@
 }
 
 .students-page :focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 2px solid #ff8b22;
   outline-offset: 2px;
 }
 
@@ -735,7 +735,7 @@
   margin: 0;
 }
 
-.st-details > div {
+.st-details>div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -743,7 +743,7 @@
   border-bottom: 1px solid #eee;
 }
 
-.st-details > div:last-child {
+.st-details>div:last-child {
   padding-bottom: 0;
   border-bottom: none;
 }

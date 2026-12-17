@@ -216,12 +216,16 @@ function Fees() {
             </div>
           </div>
 
-          {dueNow.length > 0 && (
-            <button type="button" className="sfe-btn" onClick={() => setPaying(dueNow)}>
-              <Wallet size={17} />
-              Pay {inr(dueNow.reduce((s, i) => s + i.amount, 0))} now
-            </button>
-          )}
+          {unpaid.length > 0 && (
+  <button
+    type="button"
+    className="sfe-btn"
+    onClick={() => setPaying([next])}
+  >
+    <Wallet size={17} />
+    Pay {inr(next.amount)} now
+  </button>
+)}
         </header>
 
         {notice && (

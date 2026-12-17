@@ -57,10 +57,10 @@ export default function ResetPassword() {
     };
   }, [token]);
 
-  // 3) after success, go to login automatically
+  // 3) after success, go to the login page automatically
   useEffect(() => {
     if (status !== "done") return;
-    const t = setTimeout(() => navigate("/"), 3000);
+    const t = setTimeout(() => navigate("/login"), 3000);
     return () => clearTimeout(t);
   }, [status, navigate]);
 
@@ -113,7 +113,7 @@ export default function ResetPassword() {
             <Link to="/forgot-password" className="rp-btn rp-btn-full rp-gap">
               Request a new link
             </Link>
-            <Link to="/" className="rp-back">
+            <Link to="/login" className="rp-back">
               <BackIcon /> Back to Login
             </Link>
           </div>
@@ -179,7 +179,7 @@ export default function ResetPassword() {
               {loading ? "Updating…" : "Update Password"}
             </button>
 
-            <Link to="/" className="rp-back">
+            <Link to="/login" className="rp-back">
               <BackIcon /> Back to Login
             </Link>
           </form>
@@ -192,7 +192,7 @@ export default function ResetPassword() {
             <p className="rp-sub">
               Your password has been changed. Taking you to the login page…
             </p>
-            <Link to="/" className="rp-btn rp-btn-full rp-gap">
+            <Link to="/login" className="rp-btn rp-btn-full rp-gap">
               Go to Login
             </Link>
           </div>
