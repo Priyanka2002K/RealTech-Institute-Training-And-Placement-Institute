@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -6,6 +6,8 @@ import {
   BookOpen,
   CalendarCheck,
   CalendarDays,
+  Check,
+  ChevronDown,
   ChevronRight,
   Clock,
   Eye,
@@ -27,15 +29,8 @@ import {
 } from "../../../services/adminData";
 
 import "./Dashboard.css";
-import "./DashboardExtras.css";
 
-/* ---------------------------------------------------------
-   DATA
-   Replace these with your API response (fetch in useEffect).
-   Activities and submitted assignments come from the shared
-   data layer (services/adminData.js), so they always match
-   what happens on the other admin pages.
---------------------------------------------------------- */
+/* DATA */
 
 const attendanceToday = { present: 74, absent: 18, late: 3 };
 
@@ -145,11 +140,10 @@ const recentTabs = {
 
 const SUBMITTED_LIMIT = 5;
 
-/* ---------------------------------------------------------
-   HELPERS
---------------------------------------------------------- */
+/* HELPERS */
 
-const percent = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
+const percent = (part, whole) =>
+  whole ? Math.round((part / whole) * 100) : 0;
 
 const formatHeaderDate = () => {
   const now = new Date();
@@ -175,14 +169,23 @@ const startOfDay = (d) => {
   return x;
 };
 
-/* "Today, 10:24 AM" / "Yesterday, 04:32 PM" / "03 Oct, 02:05 PM" */
 const stampLabel = (iso) => {
   const d = new Date(iso);
-  const time = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
-  const days = Math.round((startOfDay(new Date()) - startOfDay(d)) / 86400000);
+  const time = d.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const days = Math.round(
+    (startOfDay(new Date()) - startOfDay(d)) / 86400000
+  );
+
   if (days === 0) return `Today, ${time}`;
   if (days === 1) return `Yesterday, ${time}`;
-  return `${d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}, ${time}`;
+
+  return `${d.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+  })}, ${time}`;
 };
 
 const initials = (name) =>
@@ -201,9 +204,7 @@ const levelFor = (value) => {
   return "low";
 };
 
-/* ---------------------------------------------------------
-   SMALL COMPONENTS
---------------------------------------------------------- */
+/* SMALL COMPONENTS */
 
 function StatusPill({ status }) {
   return (
@@ -260,7 +261,6 @@ function TodoList() {
   const visible = showAll ? todos : todos.slice(0, INITIAL_TODO_COUNT);
   const remaining = todos.length - done.size;
 
-  /* completed tasks drop out of the list after being ticked */
   const clearDone = () => {
     setTodos((prev) => prev.filter((t) => !done.has(t.id)));
     setDone(new Set());
@@ -275,6 +275,7 @@ function TodoList() {
           </span>
           <h2 id="todo-heading">To-Do List</h2>
         </div>
+
         <button
           type="button"
           className="dash-link"
@@ -288,7 +289,9 @@ function TodoList() {
 
       <ul className="todo-list">
         {visible.length === 0 && (
-          <li className="dash-empty">You&rsquo;re all caught up. No tasks left.</li>
+          <li className="dash-empty">
+            You&rsquo;re all caught up. No tasks left.
+          </li>
         )}
 
         {visible.map((t) => (
@@ -342,10 +345,103 @@ function TodoList() {
   );
 }
 
+/* CUSTOM DATE DROPDOWN */
+
+function ActivityDropdown({ range, setRange }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  const selectedOption = ACTIVITY_RANGES.find(
+    (option) => option.key === range
+  );
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  const chooseOption = (key) => {
+    setRange(key);
+    setIsOpen(false);
+  };
+
+  return (
+    <div className="dash-activity-dropdown" ref={dropdownRef}>
+      <button
+        type="button"
+        className={`dash-activity-dropdown-trigger ${isOpen ? "is-open" : ""}`}
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-label="Filter activity by date"
+      >
+        <span>{selectedOption?.label}</span>
+        <ChevronDown
+          size={16}
+          className="dash-activity-dropdown-arrow"
+          aria-hidden="true"
+        />
+      </button>
+
+      {isOpen && (
+        <ul
+          className="dash-activity-dropdown-menu"
+          role="listbox"
+          aria-label="Activity date range"
+        >
+          {ACTIVITY_RANGES.map((option) => {
+            const isSelected = range === option.key;
+
+            return (
+              <li key={option.key}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  className={`dash-activity-dropdown-option ${
+                    isSelected ? "is-selected" : ""
+                  }`}
+                  onClick={() => chooseOption(option.key)}
+                >
+                  <span>{option.label}</span>
+                  {isSelected && (
+                    <Check size={16} aria-hidden="true" />
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/* RECENT ACTIVITY */
+
 function RecentActivity() {
-  /* real activity records, each with its own timestamp */
   const [records] = useState(() => loadActivities());
-  const [range, setRange] = useState("today"); // today is the default
+  const [range, setRange] = useState("today");
 
   const current = ACTIVITY_RANGES.find((r) => r.key === range);
 
@@ -366,17 +462,9 @@ function RecentActivity() {
           </span>
           <h2 id="activity-heading">Recent Activity</h2>
         </div>
+
         <div className="dash-card-tools">
-          <select
-            className="dash-filter"
-            aria-label="Filter activity by date"
-            value={range}
-            onChange={(e) => setRange(e.target.value)}
-          >
-            {ACTIVITY_RANGES.map((r) => (
-              <option key={r.key} value={r.key}>{r.label}</option>
-            ))}
-          </select>
+          <ActivityDropdown range={range} setRange={setRange} />
         </div>
       </div>
 
@@ -384,10 +472,13 @@ function RecentActivity() {
         className={`activity-list ${visible.length > 5 ? "is-scroll" : ""}`}
         aria-live="polite"
       >
-        {visible.length === 0 && <li className="dash-empty">{current.empty}</li>}
+        {visible.length === 0 && (
+          <li className="dash-empty">{current.empty}</li>
+        )}
 
         {visible.map((a) => {
           const Icon = ACTIVITY_ICONS[a.type] || Zap;
+
           return (
             <li key={a.id} className="activity-item">
               <span className="activity-icon" aria-hidden="true">
@@ -462,60 +553,65 @@ function TodayAttendance({ counts, total, presentPercent }) {
           </span>
           <h2 id="attendance-heading">Today&rsquo;s Attendance</h2>
         </div>
+
         <Link to="/admin/attendance" className="dash-link">
           View Details <ArrowRight size={13} aria-hidden="true" />
         </Link>
       </div>
 
       <div className="attendance-body">
-      <div className="attendance-summary">
-        <AttendanceDonut value={presentPercent} />
+        <div className="attendance-summary">
+          <AttendanceDonut value={presentPercent} />
 
-        <ul className="attendance-legend">
-          {legend.map((item) => (
-            <li key={item.key}>
-              <span className={`legend-dot ${item.tone}`} aria-hidden="true" />
-              <span className="legend-label">{item.label}</span>
-              <span className="legend-value">{item.value}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="batchwise">
-        <div className="batchwise-header">
-          <h3>Batch-wise Attendance</h3>
-          <Link to="/admin/attendance" className="dash-link">
-            View All <ArrowRight size={13} aria-hidden="true" />
-          </Link>
+          <ul className="attendance-legend">
+            {legend.map((item) => (
+              <li key={item.key}>
+                <span className={`legend-dot ${item.tone}`} aria-hidden="true" />
+                <span className="legend-label">{item.label}</span>
+                <span className="legend-value">{item.value}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <ul className="batchwise-list">
-          {batchAttendance.map((b) => {
-            const pct = percent(b.present, b.total);
-            return (
-              <li key={b.id} className="batchwise-row">
-                <span className="batchwise-name">{b.batch}</span>
-                <span className="batchwise-class">{b.cls}</span>
-                <span className="batchwise-count">
-                  {b.present} / {b.total}
-                </span>
-                <div
-                  className={`batchwise-track level-${levelFor(pct)}`}
-                  role="progressbar"
-                  aria-valuenow={pct}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label={`${b.batch} attendance`}
-                >
-                  <div className="batchwise-fill" style={{ width: `${pct}%` }} />
-                </div>
-                <span className="batchwise-percent">{pct}%</span>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+        <div className="batchwise">
+          <div className="batchwise-header">
+            <h3>Batch-wise Attendance</h3>
+            <Link to="/admin/attendance" className="dash-link">
+              View All <ArrowRight size={13} aria-hidden="true" />
+            </Link>
+          </div>
+
+          <ul className="batchwise-list">
+            {batchAttendance.map((b) => {
+              const pct = percent(b.present, b.total);
+
+              return (
+                <li key={b.id} className="batchwise-row">
+                  <span className="batchwise-name">{b.batch}</span>
+                  <span className="batchwise-class">{b.cls}</span>
+                  <span className="batchwise-count">
+                    {b.present} / {b.total}
+                  </span>
+                  <div
+                    className={`batchwise-track level-${levelFor(pct)}`}
+                    role="progressbar"
+                    aria-valuenow={pct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`${b.batch} attendance`}
+                  >
+                    <div
+                      className="batchwise-fill"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <span className="batchwise-percent">{pct}%</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </div>
     </section>
   );
@@ -535,6 +631,7 @@ function RecentTable() {
           </span>
           <h2 id="recent-heading">Recently Created / Updated</h2>
         </div>
+
         <Link to={path} className="dash-link">
           View All <ArrowRight size={13} aria-hidden="true" />
         </Link>
@@ -601,17 +698,17 @@ function RecentTable() {
 function SubmittedAssignments() {
   const navigate = useNavigate();
 
-  /* real submissions taken from the same assignment records the
-     Assignments page uses: newest first */
   const [rows] = useState(() =>
-    flattenSubmissions(loadList("assignments", seedAssignments)).slice(0, SUBMITTED_LIMIT)
+    flattenSubmissions(
+      loadList("assignments", seedAssignments)
+    ).slice(0, SUBMITTED_LIMIT)
   );
 
-  /* opens the Assignments page with this one assignment selected and
-     this student's submitted PDF showing */
   const openSubmission = (row) =>
     navigate(
-      `/admin/assignments?id=${encodeURIComponent(row.assignmentId)}&student=${encodeURIComponent(row.student)}&view=pdf`
+      `/admin/assignments?id=${encodeURIComponent(
+        row.assignmentId
+      )}&student=${encodeURIComponent(row.student)}&view=pdf`
     );
 
   return (
@@ -623,6 +720,7 @@ function SubmittedAssignments() {
           </span>
           <h2 id="submitted-heading">Submitted Assignments</h2>
         </div>
+
         <Link to="/admin/assignments" className="dash-link">
           View All <ArrowRight size={13} aria-hidden="true" />
         </Link>
@@ -640,6 +738,7 @@ function SubmittedAssignments() {
               <th scope="col">Action</th>
             </tr>
           </thead>
+
           <tbody>
             {rows.length === 0 && (
               <tr>
@@ -677,13 +776,14 @@ function SubmittedAssignments() {
   );
 }
 
-/* ---------------------------------------------------------
-   PAGE
---------------------------------------------------------- */
+/* PAGE */
 
 function Dashboard() {
   const totalMarked =
-    attendanceToday.present + attendanceToday.absent + attendanceToday.late;
+    attendanceToday.present +
+    attendanceToday.absent +
+    attendanceToday.late;
+
   const presentPercent = percent(attendanceToday.present, totalMarked);
 
   const totals = useMemo(

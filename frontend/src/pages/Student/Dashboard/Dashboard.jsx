@@ -1,469 +1,315 @@
-import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
-  ArrowUp,
+  Bell,
   BookOpen,
-  CalendarCheck,
   CalendarDays,
+  ChevronLeft,
   ChevronRight,
+  CircleCheck,
+  ClipboardList,
   Clock,
-  Eye,
+  Code,
+  Database,
   FileText,
+  Globe,
+  Megaphone,
+  MapPin,
+  Palette,
+  Presentation,
+  ShieldCheck,
+  Terminal,
+  User,
   IndianRupee,
-  Layers,
-  ListChecks,
-  UserPlus,
-  Users,
-  Zap,
+  Video,
 } from "lucide-react";
 
-import {
-  activityInRange,
-  dayOffset,
-  flattenSubmissions,
-  isoDaysAgo,
-  loadActivities,
-  loadList,
-  seedAssignments,
-  seedBatches,
-  seedCourses,
-  seedFees,
-  seedStudents,
-} from "../../../services/adminData";
+import { getSession } from "../../../services/authService";
 
 import "./Dashboard.css";
 
-
 /* ---------------------------------------------------------
    DATA
-   Students, courses, batches, fees, assignments and activity
-   all come from the shared data layer (services/adminData.js),
-   so every number here matches the other admin pages.
-   Only "today's attendance" is still demo data until the
-   Attendance page is connected to the backend.
+   Replace these with your API response (fetch in useEffect).
+   The tiles, donut, calendar and "next class" strip are all
+   calculated from these lists.
 --------------------------------------------------------- */
 
-const LATE_TODAY = 3; // demo value
-const ABSENT_PER_BATCH = [0, 2, 4, 5]; // demo values
+const pad = (n) => String(n).padStart(2, "0");
 
-const INITIAL_TODO_COUNT = 4;
-
-const ACTIVITY_ICONS = {
-  student: UserPlus,
-  batch: Users,
-  assignment: FileText,
-  fee: IndianRupee,
-  course: Layers,
+const dayOffset = (days) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
-const ACTIVITY_RANGES = [
-  { key: "today", label: "Today", empty: "No activity recorded today." },
-  { key: "yesterday", label: "Yesterday", empty: "No activity recorded yesterday." },
-  { key: "week", label: "Last 7 Days", empty: "No activity recorded in the last 7 days." },
+/* status: Live (class running now), Ongoing (today, in progress), Completed */
+const classes = [
+  { id: 1, name: "Full Stack Development", batch: "Batch A", teacher: "Omkar Patil", time: "10:00 AM - 11:00 AM", place: "Lab 1 · Class 10", status: "Live", icon: "code", link: "https://meet.google.com/ibc-vbdi-cfv" },
+  { id: 2, name: "Java Programming", batch: "Batch B", teacher: "Sneha Deshmukh", time: "11:00 AM - 12:00 PM", place: "Lab 2 · Class 16", status: "Ongoing", icon: "code", link: "https://meet.google.com/gdv-hdbh-vgb" },
+  { id: 3, name: "Database Management", batch: "Batch A", teacher: "Rahul Joshi", time: "02:00 PM - 03:00 PM", place: "Room 204 · Class 12", status: "Live", icon: "database", link: "https://meet.google.com/ivq-fghj-vgb" },
+  { id: 4, name: "CSS", batch: "Batch C", teacher: "Meera Kulkarni", time: "04:00 PM - 05:00 PM", place: "Room 204 · Class 12", status: "Live", icon: "style", link: "https://meet.google.com/abc-defg-hij" },
+  { id: 5, name: "Web Technology", batch: "Batch C", teacher: "Rahul Joshi", time: "02:00 PM - 03:00 PM", place: "Room 204 · Class 12", status: "Ongoing", icon: "web", link: "https://zoom.us/j/123456789" },
+  { id: 6, name: "Python Programming", batch: "Batch B", teacher: "Amit Desai", time: "04:00 PM - 05:00 PM", place: "Lab 2 · Class 11", status: "Ongoing", icon: "python", link: "https://meet.google.com/klm-nopq-rst" },
+  { id: 7, name: "Software Testing", batch: "Batch A", teacher: "Neha Kulkarni", time: "10:00 AM - 11:00 AM", place: "Lab 1 · Class 12", status: "Completed", icon: "shield", link: "" },
+  { id: 8, name: "Full Stack Development", batch: "Batch A", teacher: "Omkar Patil", time: "02:00 PM - 03:00 PM", place: "Lab 2 · Class 12", status: "Completed", icon: "code", link: "" },
 ];
 
-const SUBMITTED_LIMIT = 5;
+const attendance = { attended: 35, total: 40 };
+
+const notifications = [
+  { id: 1, type: "Assignment", title: "New Assignment Added", sub: "Maths Assignment 3", time: "Today, 10:24 AM" },
+  { id: 2, type: "Material", title: "Study Material Added", sub: "Python Module 3 uploaded", time: "Yesterday, 2:12 PM" },
+  { id: 3, type: "Fee", title: "Fee Reminder", sub: "Fee due on 20 Oct 2026", time: "Yesterday, 11:30 AM" },
+  { id: 4, type: "Announcement", title: "Announcement", sub: "Class open in 10 min", time: "8 Oct, 9:00 AM" },
+];
+
+const assignments = [
+  { id: 1, title: "Quadratics Practice", sub: "Mathematics · Batch A", due: dayOffset(2), status: "Pending" },
+  { id: 2, title: "Essay: Tomorrow", sub: "English · Batch A", due: dayOffset(1), status: "Submitted" },
+  { id: 3, title: "Motion Worksheet 3", sub: "Physics · Batch B", due: dayOffset(5), status: "Graded" },
+];
+
+const materials = [
+  { id: 1, title: "Algebra Formula Sheet", meta: "PDF · 2.4 MB", type: "PDF" },
+  { id: 2, title: "Newton's Laws", meta: "Video · 15 min", type: "Video" },
+  { id: 3, title: "Essay Writing Guide", meta: "PDF · 1.1 MB", type: "PDF" },
+];
+
+/* days (from today) that have a class or deadline, shown as dots */
+const EVENT_OFFSETS = [0, 2, 5, 9, 12];
+
+const stats = [
+  { key: "classes", label: "Total Classes", Icon: Video, tone: "green", path: "/student/my-batch" },
+  { key: "notifications", label: "Unread Notifications", Icon: Bell, tone: "blue", path: "/student/notifications" },
+  { key: "assignments", label: "Pending Assignment", Icon: ClipboardList, tone: "orange", path: "/student/assignments" },
+  { key: "materials", label: "Study Material", Icon: BookOpen, tone: "purple", path: "/student/study-material" },
+];
 
 /* ---------------------------------------------------------
    HELPERS
 --------------------------------------------------------- */
 
-const percent = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
-
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
-const formatHeaderDate = () => {
-  const now = new Date();
-  const weekday = now.toLocaleDateString("en-GB", { weekday: "long" });
-  const rest = now.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-  return `${weekday}, ${rest}`;
+const CLASS_ICONS = {
+  code: Code,
+  web: Globe,
+  database: Database,
+  style: Palette,
+  python: Terminal,
+  shield: ShieldCheck,
 };
 
-const formatShortDate = (iso) =>
+const NOTE_ICONS = {
+  Assignment: ClipboardList,
+  Material: FileText,
+  Fee: IndianRupee,
+  Announcement: Megaphone,
+};
+
+const percentOf = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
+
+const formatDue = (iso) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
-    year: "numeric",
   });
 
-const startOfDay = (d) => {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x;
+const joinClass = (link) => {
+  if (!/^https?:\/\//i.test(link)) return;
+  window.open(link, "_blank", "noopener,noreferrer");
 };
 
-/* "Today, 10:24 AM" / "Yesterday, 04:32 PM" / "03 Oct, 02:05 PM" */
-const stampLabel = (iso) => {
-  const d = new Date(iso);
-  const time = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
-  const days = Math.round((startOfDay(new Date()) - startOfDay(d)) / 86400000);
-  if (days === 0) return `Today, ${time}`;
-  if (days === 1) return `Yesterday, ${time}`;
-  return `${d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}, ${time}`;
-};
-
-const initials = (name) =>
-  name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-const AVATAR_TONES = ["tone-orange", "tone-blue", "tone-green", "tone-purple"];
-
-const levelFor = (value) => {
-  if (value >= 90) return "good";
-  if (value >= 80) return "ok";
-  return "low";
-};
-
-/* Everything the page shows, worked out once when it opens */
-function loadDashboardData() {
-  const students = loadList("students", seedStudents);
-  const courses = loadList("courses", seedCourses);
-  const batches = loadList("batches", seedBatches);
-  const fees = loadList("fees", seedFees);
-  const assignments = loadList("assignments", seedAssignments);
-
-  const month = isoDaysAgo(0).slice(0, 7);
-  const today = dayOffset(0);
-  const activeBatches = batches.filter((b) => b.status === "Active");
-
-  /* demo attendance, built from the real active batches so the totals agree */
-  const batchRows = activeBatches.map((b, i) => ({
-    id: b.id,
-    batch: b.name,
-    cls: b.course,
-    total: b.students,
-    present: Math.max(0, b.students - ABSENT_PER_BATCH[i % ABSENT_PER_BATCH.length]),
-  }));
-  const totalMarked = batchRows.reduce((s, r) => s + r.total, 0);
-  const present = batchRows.reduce((s, r) => s + r.present, 0);
-  const absentAll = totalMarked - present;
-  const late = Math.min(LATE_TODAY, absentAll);
-
-  const toReview = assignments.reduce(
-    (n, a) => n + a.entries.filter((e) => e.status === "Submitted").length,
-    0
-  );
-  const overdueFees = fees.filter((r) => {
-    const paid = r.history.reduce((s, p) => s + p.amount, 0);
-    return paid < r.total && r.dueDate < today;
-  }).length;
-
-  return {
-    totals: {
-      students: students.length,
-      newStudents: students.filter((s) => s.joiningDate.slice(0, 7) === month).length,
-      courses: courses.length,
-      activeCourses: courses.filter((c) => c.status === "Active").length,
-      batches: activeBatches.length,
-      allBatches: batches.length,
-    },
-    attendance: {
-      counts: { present, absent: absentAll - late, late },
-      total: totalMarked,
-      percent: percent(present, totalMarked),
-      batchRows,
-    },
-    todos: [
-      { id: 1, title: "Mark today's attendance", note: `${plural(activeBatches.length, "active batch")} to mark`, priority: "High", time: "Today, 10:00 AM", path: "/admin/attendance" },
-      { id: 2, title: "Review submitted assignments", note: `${plural(toReview, "submission")} to review`, priority: "Medium", time: "Today, 01:00 PM", path: "/admin/assignments" },
-      { id: 3, title: "Follow up on overdue fees", note: `${plural(overdueFees, "student")} past the due date`, priority: "High", time: "Today, 03:00 PM", path: "/admin/fees" },
-      { id: 4, title: "Send announcements", note: "Share updates with students", priority: "Medium", time: "Today, 05:00 PM", path: "/admin/notifications" },
-      { id: 5, title: "Update study materials", note: "Upload new notes and slides", priority: "Low", time: "Tomorrow, 11:00 AM", path: "/admin/study-materials" },
-      { id: 6, title: "Create next month's batches", note: "Plan the next intake", priority: "Medium", time: "Tomorrow, 02:00 PM", path: "/admin/batches" },
-    ],
-    recent: {
-      Students: {
-        path: "/admin/students",
-        columns: [
-          { key: "id", label: "Student ID" },
-          { key: "name", label: "Name", avatar: true },
-          { key: "course", label: "Course" },
-          { key: "batch", label: "Batch" },
-          { key: "added", label: "Joined" },
-          { key: "status", label: "Status" },
-        ],
-        rows: [...students]
-          .sort((a, b) => b.joiningDate.localeCompare(a.joiningDate))
-          .slice(0, 4)
-          .map((s) => ({
-            id: s.id,
-            name: s.name,
-            course: s.course,
-            batch: s.batch,
-            added: formatShortDate(s.joiningDate),
-            status: s.status,
-          })),
-      },
-      Batches: {
-        path: "/admin/batches",
-        columns: [
-          { key: "id", label: "Batch Code" },
-          { key: "name", label: "Batch Name" },
-          { key: "course", label: "Course" },
-          { key: "students", label: "Students" },
-          { key: "timing", label: "Timing" },
-          { key: "status", label: "Status" },
-        ],
-        rows: batches
-          .slice(-4)
-          .reverse()
-          .map((b) => ({
-            id: b.code,
-            name: b.name,
-            course: b.course,
-            students: b.students,
-            timing: b.timing,
-            status: b.status,
-          })),
-      },
-      Courses: {
-        path: "/admin/courses",
-        columns: [
-          { key: "id", label: "Course ID" },
-          { key: "name", label: "Course" },
-          { key: "duration", label: "Duration" },
-          { key: "batches", label: "Batches" },
-          { key: "students", label: "Students" },
-          { key: "status", label: "Status" },
-        ],
-        rows: courses.slice(0, 4).map((c) => ({
-          id: c.id,
-          name: c.name,
-          duration: c.duration,
-          batches: c.batches,
-          students: c.students,
-          status: c.status,
-        })),
-      },
-      Assignments: {
-        path: "/admin/assignments",
-        columns: [
-          { key: "id", label: "ID" },
-          { key: "name", label: "Title" },
-          { key: "course", label: "Course" },
-          { key: "batch", label: "Batch" },
-          { key: "due", label: "Due Date" },
-          { key: "status", label: "Status" },
-        ],
-        rows: [...assignments]
-          .sort((a, b) => b.dueDate.localeCompare(a.dueDate))
-          .slice(0, 4)
-          .map((a) => ({
-            id: a.id,
-            name: a.title,
-            course: a.course,
-            batch: a.batch,
-            due: formatShortDate(a.dueDate),
-            status: a.status,
-          })),
-      },
-    },
-  };
-}
+const STATUS_CLASS = { Pending: "warn", Submitted: "info", Graded: "good" };
 
 /* ---------------------------------------------------------
    SMALL COMPONENTS
 --------------------------------------------------------- */
 
-function StatusPill({ status }) {
+function Welcome({ name }) {
   return (
-    <span className={`dash-status status-${status.toLowerCase()}`}>
-      {status}
-    </span>
+    <section className="sdb-welcome" aria-label="Welcome">
+      <div className="sdb-welcome-text">
+        <h1>
+          Welcome back,
+          <br />
+          {name}! <span aria-hidden="true">👋</span>
+        </h1>
+        <p>Keep learning, keep growing. Your future is built by what you do today.</p>
+      </div>
+
+      <div className="sdb-welcome-art" aria-hidden="true">
+        <svg viewBox="0 0 120 90" width="120" height="90">
+          <rect x="10" y="8" width="100" height="62" rx="6" fill="#2b2b2b" />
+          <rect x="16" y="14" width="88" height="50" rx="3" fill="#3a3a3a" />
+          <rect x="50" y="70" width="20" height="10" fill="#2b2b2b" />
+          <rect x="34" y="80" width="52" height="5" rx="2.5" fill="#2b2b2b" />
+        </svg>
+        <span className="sdb-motto">
+          Learn
+          <br />
+          Grow
+          <br />
+          Succeed
+        </span>
+      </div>
+    </section>
   );
 }
 
-function KpiCards({ cards }) {
+function StatTiles({ values }) {
+  const navigate = useNavigate();
   return (
-    <section className="dash-kpis" aria-label="Key numbers">
-      {cards.map(({ Icon, title, value, delta, note, to }) => (
-        <Link to={to} className="dash-kpi" key={title}>
-          <span className="dash-kpi-icon" aria-hidden="true">
-            <Icon size={28} strokeWidth={1.8} />
+    <section className="sdb-stats" aria-label="Your summary">
+      {stats.map(({ key, label, Icon, tone, path }) => (
+        <button key={key} type="button" className="sdb-stat" onClick={() => navigate(path)}>
+          <span className={`sdb-stat-icon tone-${tone}`} aria-hidden="true">
+            <Icon size={18} />
           </span>
-          <div className="dash-kpi-text">
-            <p>{title}</p>
-            <h3>{value}</h3>
-            <span className="dash-kpi-delta">
-              {delta && (
-                <>
-                  <ArrowUp size={14} aria-hidden="true" />
-                  <strong>{delta}</strong>
-                </>
-              )}
-              <em>{note}</em>
-            </span>
-          </div>
-        </Link>
+          <span className="sdb-stat-label">{label}</span>
+          <strong>{values[key]}</strong>
+        </button>
       ))}
     </section>
   );
 }
 
-function TodoList({ initial }) {
+function ClassCard({ item }) {
   const navigate = useNavigate();
-  const [todos, setTodos] = useState(initial);
-  const [done, setDone] = useState(() => new Set());
-  const [showAll, setShowAll] = useState(false);
-
-  const toggle = (id) =>
-    setDone((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-
-  const visible = showAll ? todos : todos.slice(0, INITIAL_TODO_COUNT);
-  const remaining = todos.length - done.size;
-
-  /* completed tasks drop out of the list after being ticked */
-  const clearDone = () => {
-    setTodos((prev) => prev.filter((t) => !done.has(t.id)));
-    setDone(new Set());
-  };
+  const Icon = CLASS_ICONS[item.icon] || BookOpen;
+  const done = item.status === "Completed";
 
   return (
-    <section className="dash-card" aria-labelledby="todo-heading">
-      <div className="dash-card-header">
-        <div className="dash-card-title">
-          <span className="dash-card-icon" aria-hidden="true">
-            <ListChecks size={19} />
-          </span>
-          <h2 id="todo-heading">To-Do List</h2>
+    <li className="sdb-class">
+      <div className="sdb-class-top">
+        <span className="sdb-class-icon" aria-hidden="true">
+          <Icon size={17} />
+        </span>
+        <div className="sdb-class-title">
+          <strong>{item.name}</strong>
+          <span className="sdb-tag">{item.batch}</span>
         </div>
-        <button
-          type="button"
-          className="dash-link"
-          onClick={() => setShowAll((prev) => !prev)}
-          aria-expanded={showAll}
-        >
-          {showAll ? "Show less" : "View All"}
-          <ArrowRight size={13} aria-hidden="true" />
-        </button>
       </div>
 
-      <ul className="todo-list">
-        {visible.length === 0 && (
-          <li className="dash-empty">You&rsquo;re all caught up. No tasks left.</li>
-        )}
+      <p className="sdb-class-meta">
+        <User size={13} aria-hidden="true" /> {item.teacher}
+      </p>
+      <p className="sdb-class-meta">
+        <Clock size={13} aria-hidden="true" /> {item.time}
+      </p>
+      <p className="sdb-class-meta">
+        <MapPin size={13} aria-hidden="true" /> {item.place}
+      </p>
 
-        {visible.map((t) => (
-          <li
-            key={t.id}
-            className={`todo-item ${done.has(t.id) ? "is-done" : ""}`}
-          >
-            <input
-              type="checkbox"
-              className="todo-check"
-              checked={done.has(t.id)}
-              onChange={() => toggle(t.id)}
-              aria-label={`Mark "${t.title}" as done`}
-            />
-
-            <div className="todo-text">
-              <span className="todo-title">{t.title}</span>
-              <span className="todo-note">{t.note}</span>
-            </div>
-
-            <div className="todo-meta">
-              <span className={`priority priority-${t.priority.toLowerCase()}`}>
-                {t.priority}
-              </span>
-              <span className="todo-time">{t.time}</span>
-            </div>
-
-            <button
-              type="button"
-              className="todo-go"
-              onClick={() => navigate(t.path)}
-              aria-label={`Open ${t.title}`}
-            >
-              <ChevronRight size={17} />
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      <div className="todo-footer">
-        <span>
-          {remaining} {remaining === 1 ? "task" : "tasks"} left
+      <div className="sdb-class-foot">
+        <span className={`sdb-live sdb-live-${item.status.toLowerCase()}`}>
+          <i aria-hidden="true" />
+          {item.status === "Live" ? "Live" : item.status}
         </span>
-        {done.size > 0 && (
-          <button type="button" className="dash-link" onClick={clearDone}>
-            Clear completed
+
+        {done ? (
+          <button
+            type="button"
+            className="sdb-join sdb-join-review"
+            onClick={() => navigate("/student/study-material")}
+            aria-label={`Review ${item.name}`}
+          >
+            Review
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={`sdb-join ${item.status === "Live" ? "sdb-join-live" : "sdb-join-ongoing"}`}
+            onClick={() => joinClass(item.link)}
+            aria-label={`Join ${item.name}`}
+          >
+            Join
           </button>
         )}
+      </div>
+    </li>
+  );
+}
+
+/* Display only: the Attendance page is not part of the student panel */
+function AttendanceCard() {
+  const pct = percentOf(attendance.attended, attendance.total);
+  const absent = attendance.total - attendance.attended;
+  const size = 96;
+  const stroke = 10;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - pct / 100);
+
+  return (
+    <section className="sdb-card" aria-labelledby="sdb-att">
+      <div className="sdb-card-head">
+        <h2 id="sdb-att">Attendance</h2>
+      </div>
+
+      <div className="sdb-donut" role="img" aria-label={`${pct}% attendance`}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+          <circle cx={size / 2} cy={size / 2} r={radius} strokeWidth={stroke} fill="none" className="sdb-donut-track" />
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            strokeWidth={stroke}
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+            className="sdb-donut-value"
+          />
+        </svg>
+        <strong>{pct}%</strong>
+      </div>
+
+      <p className="sdb-legend">
+        <span><i className="sdb-dot-present" aria-hidden="true" /> Present</span>
+        <span><i className="sdb-dot-absent" aria-hidden="true" /> Absent ({absent})</span>
+      </p>
+
+      <div className="sdb-attended">
+        <span>Classes attended</span>
+        <strong>{attendance.attended} / {attendance.total}</strong>
+      </div>
+      <div
+        className="sdb-bar"
+        role="progressbar"
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label="Classes attended"
+      >
+        <div className="sdb-bar-fill" style={{ width: `${pct}%` }} />
       </div>
     </section>
   );
 }
 
-function RecentActivity() {
-  /* real activity records, each with its own timestamp */
-  const [records] = useState(() => loadActivities());
-  const [range, setRange] = useState("today"); // today is the default
-
-  const current = ACTIVITY_RANGES.find((r) => r.key === range);
-
-  const visible = useMemo(
-    () =>
-      records
-        .filter((a) => activityInRange(a.at, range))
-        .sort((a, b) => new Date(b.at) - new Date(a.at)),
-    [records, range]
-  );
-
+function NotificationsCard() {
+  const navigate = useNavigate();
   return (
-    <section className="dash-card" aria-labelledby="activity-heading">
-      <div className="dash-card-header">
-        <div className="dash-card-title">
-          <span className="dash-card-icon" aria-hidden="true">
-            <Zap size={19} />
-          </span>
-          <h2 id="activity-heading">Recent Activity</h2>
-        </div>
-        <div className="dash-card-tools">
-          <select
-            className="dash-filter"
-            aria-label="Filter activity by date"
-            value={range}
-            onChange={(e) => setRange(e.target.value)}
-          >
-            {ACTIVITY_RANGES.map((r) => (
-              <option key={r.key} value={r.key}>{r.label}</option>
-            ))}
-          </select>
-        </div>
+    <section className="sdb-card" aria-labelledby="sdb-notes">
+      <div className="sdb-card-head">
+        <h2 id="sdb-notes">Notifications</h2>
+        <button type="button" className="sdb-link" onClick={() => navigate("/student/notifications")}>
+          All <ArrowRight size={12} aria-hidden="true" />
+        </button>
       </div>
-
-      <ul
-        className={`activity-list ${visible.length > 5 ? "is-scroll" : ""}`}
-        aria-live="polite"
-      >
-        {visible.length === 0 && <li className="dash-empty">{current.empty}</li>}
-
-        {visible.map((a) => {
-          const Icon = ACTIVITY_ICONS[a.type] || Zap;
+      <ul className="sdb-list">
+        {notifications.map((n) => {
+          const Icon = NOTE_ICONS[n.type] || Bell;
           return (
-            <li key={a.id} className="activity-item">
-              <span className="activity-icon" aria-hidden="true">
-                <Icon size={18} />
+            <li key={n.id}>
+              <span className="sdb-list-icon" aria-hidden="true"><Icon size={15} /></span>
+              <span className="sdb-list-text">
+                <strong>{n.title}</strong>
+                <small>{n.sub}</small>
+                <small>{n.time}</small>
               </span>
-              <div className="activity-text">
-                <span className="activity-title">{a.title}</span>
-                <span className="activity-sub">{a.sub}</span>
-              </div>
-              <span className="activity-time">{stampLabel(a.at)}</span>
             </li>
           );
         })}
@@ -472,281 +318,119 @@ function RecentActivity() {
   );
 }
 
-function AttendanceDonut({ value }) {
-  const size = 132;
-  const stroke = 13;
-  const radius = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference * (1 - value / 100);
-
-  return (
-    <div className="donut" role="img" aria-label={`${value}% present today`}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <circle
-          className="donut-track"
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          strokeWidth={stroke}
-          fill="none"
-        />
-        <circle
-          className="donut-value"
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          strokeWidth={stroke}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
-      </svg>
-      <div className="donut-label">
-        <strong>{value}%</strong>
-        <span>Present</span>
-      </div>
-    </div>
-  );
-}
-
-function TodayAttendance({ counts, total, presentPercent, rows }) {
-  const legend = [
-    { key: "present", label: "Present", value: counts.present, tone: "dot-present" },
-    { key: "absent", label: "Absent", value: counts.absent, tone: "dot-absent" },
-    { key: "late", label: "Late", value: counts.late, tone: "dot-late" },
-    { key: "total", label: "Students marked", value: total, tone: "dot-total" },
-  ];
-
-  return (
-    <section className="dash-card" aria-labelledby="attendance-heading">
-      <div className="dash-card-header">
-        <div className="dash-card-title">
-          <span className="dash-card-icon" aria-hidden="true">
-            <CalendarCheck size={19} />
-          </span>
-          <h2 id="attendance-heading">Today&rsquo;s Attendance</h2>
-        </div>
-        <Link to="/admin/attendance" className="dash-link">
-          View Details <ArrowRight size={13} aria-hidden="true" />
-        </Link>
-      </div>
-
-      <div className="attendance-body">
-        <div className="attendance-summary">
-          <AttendanceDonut value={presentPercent} />
-
-          <ul className="attendance-legend">
-            {legend.map((item) => (
-              <li key={item.key}>
-                <span className={`legend-dot ${item.tone}`} aria-hidden="true" />
-                <span className="legend-label">{item.label}</span>
-                <span className="legend-value">{item.value}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="batchwise">
-          <div className="batchwise-header">
-            <h3>Batch-wise Attendance</h3>
-            <Link to="/admin/attendance" className="dash-link">
-              View All <ArrowRight size={13} aria-hidden="true" />
-            </Link>
-          </div>
-
-          <ul className="batchwise-list">
-            {rows.slice(0, 4).map((b) => {
-              const pct = percent(b.present, b.total);
-              return (
-                <li key={b.id} className="batchwise-row">
-                  <span className="batchwise-name">{b.batch}</span>
-                  <span className="batchwise-class">{b.cls}</span>
-                  <span className="batchwise-count">
-                    {b.present} / {b.total}
-                  </span>
-                  <div
-                    className={`batchwise-track level-${levelFor(pct)}`}
-                    role="progressbar"
-                    aria-valuenow={pct}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label={`${b.batch} attendance`}
-                  >
-                    <div className="batchwise-fill" style={{ width: `${pct}%` }} />
-                  </div>
-                  <span className="batchwise-percent">{pct}%</span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function RecentTable({ tabs }) {
-  const tabNames = Object.keys(tabs);
-  const [tab, setTab] = useState(tabNames[0]);
-  const { columns, rows, path } = tabs[tab];
-
-  return (
-    <section className="dash-card" aria-labelledby="recent-heading">
-      <div className="dash-card-header">
-        <div className="dash-card-title">
-          <span className="dash-card-icon" aria-hidden="true">
-            <Clock size={19} />
-          </span>
-          <h2 id="recent-heading">Recently Created / Updated</h2>
-        </div>
-        <Link to={path} className="dash-link">
-          View All <ArrowRight size={13} aria-hidden="true" />
-        </Link>
-      </div>
-
-      <div className="recent-tabs" role="group" aria-label="Choose what to show">
-        {tabNames.map((name) => (
-          <button
-            key={name}
-            type="button"
-            className="recent-tab"
-            aria-pressed={tab === name}
-            onClick={() => setTab(name)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-
-      <div className="dash-table-wrapper">
-        <table className="dash-table">
-          <thead>
-            <tr>
-              {columns.map((col) => (
-                <th key={col.key} scope="col">
-                  {col.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={columns.length} className="dash-empty">
-                  Nothing to show yet.
-                </td>
-              </tr>
-            )}
-
-            {rows.map((row, rowIndex) => (
-              <tr key={row.id}>
-                {columns.map((col) => (
-                  <td key={col.key} data-label={col.label}>
-                    {col.key === "status" ? (
-                      <StatusPill status={row.status} />
-                    ) : col.avatar ? (
-                      <span className="person-cell">
-                        <span
-                          className={`person-avatar ${
-                            AVATAR_TONES[rowIndex % AVATAR_TONES.length]
-                          }`}
-                          aria-hidden="true"
-                        >
-                          {initials(row.name)}
-                        </span>
-                        {row.name}
-                      </span>
-                    ) : (
-                      row[col.key]
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
-
-function SubmittedAssignments() {
+function AssignmentsCard() {
   const navigate = useNavigate();
-
-  /* real submissions taken from the same assignment records the
-     Assignments page uses: newest first */
-  const [rows] = useState(() =>
-    flattenSubmissions(loadList("assignments", seedAssignments)).slice(0, SUBMITTED_LIMIT)
+  return (
+    <section className="sdb-card" aria-labelledby="sdb-asg">
+      <div className="sdb-card-head">
+        <h2 id="sdb-asg">Assignment status</h2>
+        <button type="button" className="sdb-link" onClick={() => navigate("/student/assignments")}>
+          ALL <ArrowRight size={12} aria-hidden="true" />
+        </button>
+      </div>
+      <ul className="sdb-list">
+        {assignments.map((a) => (
+          <li key={a.id}>
+            <span className="sdb-list-icon" aria-hidden="true"><ClipboardList size={15} /></span>
+            <span className="sdb-list-text">
+              <strong>{a.title}</strong>
+              <small>{a.sub}</small>
+              <small>Due {formatDue(a.due)}</small>
+            </span>
+            <span className={`sdb-pill sdb-pill-${STATUS_CLASS[a.status]}`}>{a.status}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
+}
 
-  /* opens the Assignments page with this one assignment selected and
-     this student's submitted PDF showing */
-  const openSubmission = (row) =>
-    navigate(
-      `/admin/assignments?id=${encodeURIComponent(row.assignmentId)}&student=${encodeURIComponent(row.student)}&view=pdf`
-    );
+function MaterialsCard() {
+  const navigate = useNavigate();
+  return (
+    <section className="sdb-card" aria-labelledby="sdb-mat">
+      <div className="sdb-card-head">
+        <h2 id="sdb-mat">My Study Materials</h2>
+        <button type="button" className="sdb-link" onClick={() => navigate("/student/study-material")}>
+          ALL <ArrowRight size={12} aria-hidden="true" />
+        </button>
+      </div>
+      <ul className="sdb-list">
+        {materials.map((m) => (
+          <li key={m.id}>
+            <span className="sdb-list-icon" aria-hidden="true">
+              {m.type === "Video" ? <Presentation size={15} /> : <FileText size={15} />}
+            </span>
+            <span className="sdb-list-text">
+              <strong>{m.title}</strong>
+              <small>{m.meta}</small>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function CalendarCard({ nextClass }) {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const today = now.getDate();
+
+  const label = now.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const lead = new Date(y, m, 1).getDay(); // Sunday first
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  const cells = Math.ceil((lead + daysInMonth) / 7) * 7;
+
+  const marked = useMemo(() => {
+    const set = new Set();
+    EVENT_OFFSETS.forEach((o) => {
+      const d = new Date();
+      d.setDate(d.getDate() + o);
+      if (d.getMonth() === m && d.getFullYear() === y) set.add(d.getDate());
+    });
+    return set;
+  }, [m, y]);
 
   return (
-    <section className="dash-card" aria-labelledby="submitted-heading">
-      <div className="dash-card-header">
-        <div className="dash-card-title">
-          <span className="dash-card-icon" aria-hidden="true">
-            <FileText size={19} />
-          </span>
-          <h2 id="submitted-heading">Submitted Assignments</h2>
+    <section className="sdb-card" aria-labelledby="sdb-cal">
+      <div className="sdb-card-head">
+        <h2 id="sdb-cal">Active Calendar</h2>
+        <span className="sdb-nav" aria-hidden="true">
+          <ChevronLeft size={13} />
+          <ChevronRight size={13} />
+        </span>
+      </div>
+
+      <p className="sdb-cal-month">{label}</p>
+
+      <div className="sdb-cal-grid" role="grid" aria-label={label}>
+        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
+          <span key={i} className="sdb-cal-wd" aria-hidden="true">{d}</span>
+        ))}
+        {Array.from({ length: cells }, (_, i) => {
+          const day = i - lead + 1;
+          if (day < 1 || day > daysInMonth) return <span key={i} />;
+          const cls = [
+            "sdb-cal-day",
+            day === today ? "is-today" : "",
+            marked.has(day) && day !== today ? "has-event" : "",
+          ].join(" ");
+          return (
+            <span key={i} className={cls} aria-current={day === today ? "date" : undefined}>
+              {day}
+            </span>
+          );
+        })}
+      </div>
+
+      {nextClass && (
+        <div className="sdb-next">
+          <strong>{nextClass.name} · {nextClass.batch}</strong>
+          <small>Today, {nextClass.time.split(" - ")[0]} · {nextClass.place.split(" · ")[0]}</small>
         </div>
-        <Link to="/admin/assignments" className="dash-link">
-          View All <ArrowRight size={13} aria-hidden="true" />
-        </Link>
-      </div>
-
-      <div className="dash-table-wrapper">
-        <table className="dash-table">
-          <thead>
-            <tr>
-              <th scope="col">Title</th>
-              <th scope="col">Student</th>
-              <th scope="col">Course</th>
-              <th scope="col">Submitted On</th>
-              <th scope="col">Status</th>
-              <th scope="col">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={6} className="dash-empty">
-                  No assignments have been submitted yet.
-                </td>
-              </tr>
-            )}
-
-            {rows.map((r) => (
-              <tr key={r.key}>
-                <td data-label="Title">{r.title}</td>
-                <td data-label="Student">{r.student}</td>
-                <td data-label="Course">{r.course}</td>
-                <td data-label="Submitted On">{formatShortDate(r.date)}</td>
-                <td data-label="Status">
-                  <StatusPill status={r.status} />
-                </td>
-                <td data-label="Action">
-                  <button
-                    type="button"
-                    className="dash-view-btn"
-                    onClick={() => openSubmission(r)}
-                    aria-label={`View ${r.student}'s submission for ${r.title}`}
-                  >
-                    <Eye size={14} aria-hidden="true" /> View
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      )}
     </section>
   );
 }
@@ -756,76 +440,65 @@ function SubmittedAssignments() {
 --------------------------------------------------------- */
 
 function Dashboard() {
-  const data = useMemo(() => loadDashboardData(), []);
-  const { totals, attendance } = data;
+  const navigate = useNavigate();
+  const firstName = (getSession()?.name || "Student").split(" ")[0];
 
-  const cards = [
-    {
-      Icon: Users,
-      title: "Total Students",
-      value: totals.students,
-      delta: totals.newStudents > 0 ? `+${totals.newStudents}` : "",
-      note: "joined this month",
-      to: "/admin/students",
-    },
-    {
-      Icon: BookOpen,
-      title: "Total Courses",
-      value: totals.courses,
-      note: `${totals.activeCourses} active`,
-      to: "/admin/courses",
-    },
-    {
-      Icon: Layers,
-      title: "Active Batches",
-      value: totals.batches,
-      note: `${totals.allBatches} batches in total`,
-      to: "/admin/batches",
-    },
-    {
-      Icon: CalendarCheck,
-      title: "Today's Attendance",
-      value: `${attendance.percent}%`,
-      note: "of students marked present",
-      to: "/admin/attendance",
-    },
-  ];
+  const pending = assignments.filter((a) => a.status === "Pending").length;
+  const nextClass = classes.find((c) => c.status !== "Completed") || null;
+
+  const values = {
+    classes: String(classes.length).padStart(2, "0"),
+    notifications: String(notifications.length).padStart(2, "0"),
+    assignments: String(pending).padStart(2, "0"),
+    materials: String(materials.length).padStart(2, "0"),
+  };
 
   return (
-    <div className="dashboard-page">
-      <div className="dashboard-container">
-        <header className="dash-page-header">
-          <div>
-            <h1>Dashboard</h1>
-            <p>Manage your institute operations efficiently.</p>
-          </div>
-
-          <div className="dash-date">
-            <CalendarDays size={19} aria-hidden="true" />
-            <span>{formatHeaderDate()}</span>
-          </div>
-        </header>
-
-        <KpiCards cards={cards} />
-
-        <div className="dash-row dash-row-top">
-          <TodoList initial={data.todos} />
-          <RecentActivity />
-          <TodayAttendance
-            counts={attendance.counts}
-            total={attendance.total}
-            presentPercent={attendance.percent}
-            rows={attendance.batchRows}
-          />
+    <div className="sdb-page">
+      <div className="sdb-container">
+        <div className="sdb-top">
+          <Welcome name={firstName} />
+          <StatTiles values={values} />
         </div>
 
-        <div className="dash-row dash-row-bottom">
-          <RecentTable tabs={data.recent} />
-          <SubmittedAssignments />
+        <section className="sdb-card sdb-classes" aria-labelledby="sdb-classes">
+          <div className="sdb-card-head">
+            <div>
+              <h2 id="sdb-classes">My Classes</h2>
+              <p className="sdb-sub">Your assigned classes and batches</p>
+            </div>
+            <button type="button" className="sdb-link" onClick={() => navigate("/student/my-batch")}>
+              View all <ArrowRight size={12} aria-hidden="true" />
+            </button>
+          </div>
+
+          <ul className="sdb-class-grid">
+            {classes.map((c) => (
+              <ClassCard key={c.id} item={c} />
+            ))}
+          </ul>
+        </section>
+
+        <div className="sdb-bottom">
+          <AttendanceCard />
+          <NotificationsCard />
+          <AssignmentsCard />
+          <MaterialsCard />
+          <CalendarCard nextClass={nextClass} />
+        </div>
+
+        <div className="sdb-footer-banner">
+          <span>
+            <CircleCheck size={16} aria-hidden="true" />
+            Institute-managed classes and batches. Keep attending and stay consistent.
+          </span>
+          <em>
+            <CalendarDays size={14} aria-hidden="true" /> Learn · Grow · Succeed
+          </em>
         </div>
       </div>
     </div>
   );
 }
 
-export default Dashboard; 
+export default Dashboard;

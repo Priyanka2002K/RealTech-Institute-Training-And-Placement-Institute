@@ -1,33 +1,23 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Bell,
-  BookOpen,
-  ChevronDown,
-  CircleHelp,
-  ClipboardCheck,
-  Clock,
-  IndianRupee,
-  Mail,
-  Phone,
-  Search,
-  Send,
-  Users,
+  Bell, BookOpen, ChevronDown, CircleHelp, ClipboardCheck, Clock,
+  IndianRupee, Mail, Phone, Search, Send, Users,
 } from "lucide-react";
 
 import { Notice, PageHeader } from "../../../components/Common/PageKit";
 
-/* ---------------------------------------------------------
-   DATA
---------------------------------------------------------- */
+const SUPPORT_EMAIL = "info@realtechinstitute.com";
+const MAX_SUBJECT = 100;
+const MAX_MESSAGE = 1000;
 
 const FAQS = [
   { q: "How do I add a new student?", a: "Open Students and press Add Student. Fill in the name, email, phone, course and batch. You can also import many students at once with the Import button and a CSV file." },
   { q: "How do I record a fee payment?", a: "Open Fees & Payments, find the student and press the wallet icon. Enter the amount, payment mode and date. The paid and due amounts update straight away." },
-  { q: "How do I send an announcement to a batch?", a: "Open Notifications & Announcements and choose Send Batch Notification. Pick the batch, write your message and press Send. You can also schedule it for later." },
-  { q: "Why is a student marked as short on attendance?", a: "A student is flagged when their attendance falls below the minimum set in Settings, 75% by default. Change the limit under Settings, then Rules." },
+  { q: "How do I send an announcement to a batch?", a: "Open Notifications & Announcements and choose Send Batch Notification. Enter a title, pick the batch, write your message and press Send / Publish. To send it later, set a time under Schedule." },
+  { q: "When is attendance marked as low?", a: "The Attendance page highlights any class with attendance below 75%." },
   { q: "How do I create an assignment?", a: "Open Assignments and press Create Assignment. Choose the course and batch, set the due date and marks, and keep the status as Active so students can see it." },
-  { q: "Can I export data?", a: "Yes. Fees & Payments and Reports both have an Export CSV button that downloads exactly what the table is showing." },
+  { q: "Can I export data?", a: "Yes. Fees & Payments and Reports both have an Export CSV button that downloads the records you have filtered or sorted." },
   { q: "A student forgot their password. What now?", a: "Ask them to use Forgot password on the login page. They get a reset link by email that works for 15 minutes." },
 ];
 
@@ -40,16 +30,13 @@ const GUIDES = [
 ];
 
 const CATEGORIES = ["General question", "Something is not working", "Feature request", "Billing"];
-
-/* ---------------------------------------------------------
-   PAGE
---------------------------------------------------------- */
+const EMPTY_FORM = { category: CATEGORIES[0], subject: "", message: "" };
 
 function Help() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [openIndex, setOpenIndex] = useState(0);
-  const [form, setForm] = useState({ category: CATEGORIES[0], subject: "", message: "" });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(null);
 
@@ -61,15 +48,25 @@ function Help() {
   const change = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
     setError("");
+    setNotice(null);
   };
 
   const submit = (e) => {
     e.preventDefault();
-    if (!form.subject.trim()) return setError("Enter a subject.");
-    if (form.message.trim().length < 10) return setError("Describe your question in at least 10 characters.");
-    // TODO: replace with your API call
-    setForm({ category: CATEGORIES[0], subject: "", message: "" });
-    setNotice({ type: "success", text: "Your message was sent. We reply within one working day." });
+    const subject = form.subject.trim();
+    const message = form.message.trim();
+    if (!subject) return setError("Enter a subject.");
+    if (message.length < 10) return setError("Describe your question in at least 10 characters.");
+
+    /* Opens the admin's email app. Replace with your API call later.
+       The form is kept in case no email app opens. */
+    window.location.href =
+      `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`[${form.category}] ${subject}`)}` +
+      `&body=${encodeURIComponent(message)}`;
+    setNotice({
+      type: "success",
+      text: `Press Send in your email app to finish. If it did not open, email ${SUPPORT_EMAIL}.`,
+    });
   };
 
   return (
@@ -80,8 +77,6 @@ function Help() {
           title="Help & Support"
           text="Find answers fast, or send a message to the support team."
         />
-
-        <Notice notice={notice} onClose={() => setNotice(null)} />
 
         <section className="pk-card pk-pad" style={{ marginBottom: 20 }} aria-label="Quick guides">
           <div className="pk-card-head">
@@ -152,9 +147,9 @@ function Help() {
                 </div>
               </div>
               <div className="pk-contact">
-                <a href="mailto:info@realtechinstitute.com">
+                <a href={`mailto:${SUPPORT_EMAIL}`}>
                   <Mail size={18} aria-hidden="true" />
-                  <span>info@realtechinstitute.com<small>Email support</small></span>
+                  <span>{SUPPORT_EMAIL}<small>Email support</small></span>
                 </a>
                 <a href="tel:+919876543210">
                   <Phone size={18} aria-hidden="true" />
@@ -174,6 +169,9 @@ function Help() {
                   <h2 id="help-msg">Send a message</h2>
                 </div>
               </div>
+
+              <Notice notice={notice} onClose={() => setNotice(null)} />
+
               <form className="pk-form" onSubmit={submit} noValidate>
                 <label>
                   Topic
@@ -183,14 +181,22 @@ function Help() {
                 </label>
                 <label>
                   Subject
-                  <input name="subject" value={form.subject} onChange={change} placeholder="What do you need help with?" />
+                  <input name="subject" value={form.subject} onChange={change} maxLength={MAX_SUBJECT} placeholder="What do you need help with?" />
                 </label>
                 <label>
                   Message
-                  <textarea name="message" value={form.message} onChange={change} placeholder="Describe what happened and which page you were on" />
+                  <textarea name="message" value={form.message} onChange={change} maxLength={MAX_MESSAGE} placeholder="Describe what happened and which page you were on" />
+                  <small>{form.message.length} / {MAX_MESSAGE}</small>
                 </label>
                 {error && <p className="pk-form-error" role="alert">{error}</p>}
                 <div className="pk-form-actions">
+                  <button
+                    type="button"
+                    className="pk-btn pk-btn-outline"
+                    onClick={() => { setForm(EMPTY_FORM); setError(""); setNotice(null); }}
+                  >
+                    Clear
+                  </button>
                   <button type="submit" className="pk-btn">
                     <Send size={16} />
                     Send message

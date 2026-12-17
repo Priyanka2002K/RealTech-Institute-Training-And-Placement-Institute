@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
   BookOpen,
+  Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleX,
@@ -23,7 +25,10 @@ import {
 import {
   COURSE_BATCHES,
   isoDaysAgo,
+  loadList,
   logActivity,
+  saveList,
+  seedFees,
   seedStudents,
   useStoredList,
 } from "../../../services/adminData";
@@ -47,6 +52,7 @@ const ALL_BATCHES = Object.values(COURSE_BATCHES).flat();
 
 const PAGE_SIZE = 10;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const NAME_PATTERN = /^[\p{L}][\p{L} .'-]{1,59}$/u;
 const AVATAR_TONES = ["tone-blue", "tone-green", "tone-red", "tone-purple", "tone-orange", "tone-teal"];
 
 const COLUMNS = [
@@ -62,18 +68,21 @@ const COLUMNS = [
   { key: "actions", label: "Actions" },
 ];
 
+/* "|| ''" keeps old saved data (missing fields) from crashing the page */
+const text = (v) => String(v ?? "");
+
 const SORTERS = {
-  id: (a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }),
-  name: (a, b) => a.name.localeCompare(b.name),
-  email: (a, b) => a.email.localeCompare(b.email),
-  course: (a, b) => a.course.localeCompare(b.course),
-  batch: (a, b) => a.batch.localeCompare(b.batch, undefined, { numeric: true }),
-  joiningDate: (a, b) => a.joiningDate.localeCompare(b.joiningDate),
-  status: (a, b) => a.status.localeCompare(b.status),
+  id: (a, b) => text(a.id).localeCompare(text(b.id), undefined, { numeric: true }),
+  name: (a, b) => text(a.name).localeCompare(text(b.name)),
+  email: (a, b) => text(a.email).localeCompare(text(b.email)),
+  course: (a, b) => text(a.course).localeCompare(text(b.course)),
+  batch: (a, b) => text(a.batch).localeCompare(text(b.batch), undefined, { numeric: true }),
+  joiningDate: (a, b) => text(a.joiningDate).localeCompare(text(b.joiningDate)),
+  status: (a, b) => text(a.status).localeCompare(text(b.status)),
 };
 
 const initials = (name) =>
-  name
+  text(name)
     .trim()
     .split(/\s+/)
     .map((part) => part[0])
@@ -82,14 +91,16 @@ const initials = (name) =>
     .toUpperCase();
 
 const toneFor = (id) =>
-  AVATAR_TONES[(parseInt(id.replace(/\D/g, ""), 10) || 0) % AVATAR_TONES.length];
+  AVATAR_TONES[(parseInt(text(id).replace(/\D/g, ""), 10) || 0) % AVATAR_TONES.length];
 
 const formatDate = (iso) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+  iso
+    ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    })
+    : "Not added";
 
 const formatPhone = (digits) => `+91 ${digits}`;
 
@@ -105,7 +116,7 @@ const percentOf = (part, whole) =>
 
 const nextStudentId = (list) => {
   const highest = list.reduce(
-    (max, s) => Math.max(max, parseInt(s.id.replace(/\D/g, ""), 10) || 0),
+    (max, s) => Math.max(max, parseInt(text(s.id).replace(/\D/g, ""), 10) || 0),
     0
   );
   return `STU${String(highest + 1).padStart(3, "0")}`;
@@ -113,14 +124,15 @@ const nextStudentId = (list) => {
 
 /* One place for the rules, used by the form and by the CSV import */
 const validateStudent = (data, list, ignoreId) => {
-  if (!data.name.trim()) return "Enter the student's name.";
+  if (!NAME_PATTERN.test(data.name.trim()))
+    return "Enter a valid name (letters only, 2 to 60 characters).";
   if (!EMAIL_PATTERN.test(data.email.trim())) return "Enter a valid email address.";
   if (normalizePhone(data.phone).length !== 10) return "Enter a 10-digit phone number.";
   if (!data.joiningDate) return "Choose a joining date.";
   const taken = list.some(
     (s) =>
       s.id !== ignoreId &&
-      s.email.toLowerCase() === data.email.trim().toLowerCase()
+      text(s.email).toLowerCase() === data.email.trim().toLowerCase()
   );
   if (taken) return "A student with this email already exists.";
   return "";
@@ -149,6 +161,99 @@ function SortIcon({ active, dir }) {
   );
 }
 
+/* Custom dropdown so the list follows the orange theme
+   (a native <select> list is drawn by the browser, in blue).
+   Same behaviour as the Attendance and Fees dropdowns. */
+function Dropdown({ label, value, options, onChange }) {
+  const id = useId();
+  const wrapRef = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const selected = options.find((o) => o.value === value) || options[0];
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => {
+      if (!wrapRef.current?.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  const openMenu = () => {
+    setActive(Math.max(0, options.findIndex((o) => o.value === value)));
+    setOpen(true);
+  };
+
+  const choose = (v) => {
+    onChange(v);
+    setOpen(false);
+  };
+
+  const onKeyDown = (e) => {
+    if (!open) {
+      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
+        e.preventDefault();
+        openMenu();
+      }
+      return;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      setOpen(false);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((i) => Math.min(i + 1, options.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      choose(options[active].value);
+    } else if (e.key === "Tab") {
+      setOpen(false);
+    }
+  };
+
+  return (
+    <div className="st-dropdown" ref={wrapRef}>
+      <button
+        type="button"
+        className="st-dropdown-btn"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={`${id}-list`}
+        onClick={() => (open ? setOpen(false) : openMenu())}
+        onKeyDown={onKeyDown}
+      >
+        <span>{selected.label}</span>
+        <ChevronDown size={16} aria-hidden="true" />
+      </button>
+
+      {open && (
+        <ul className="st-dropdown-menu" id={`${id}-list`} role="listbox" aria-label={label}>
+          {options.map((o, i) => (
+            <li
+              key={o.value}
+              role="option"
+              aria-selected={o.value === value}
+              className={`st-dropdown-option ${i === active ? "is-active" : ""} ${o.value === value ? "is-selected" : ""
+                }`}
+              onMouseEnter={() => setActive(i)}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => choose(o.value)}
+            >
+              {o.label}
+              {o.value === value && <Check size={15} aria-hidden="true" />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function Avatar({ student, large }) {
   return (
     <span
@@ -162,7 +267,7 @@ function Avatar({ student, large }) {
 
 function StatusBadge({ status }) {
   return (
-    <span className={`st-status st-status-${status.toLowerCase()}`}>
+    <span className={`st-status st-status-${text(status).toLowerCase()}`}>
       {status}
     </span>
   );
@@ -175,7 +280,7 @@ function SummaryTiles({ list }) {
   const courses = new Set(list.map((s) => s.course)).size;
   const monthKey = isoDaysAgo(0).slice(0, 7);
   const joinedThisMonth = list.filter(
-    (s) => s.joiningDate.slice(0, 7) === monthKey
+    (s) => text(s.joiningDate).slice(0, 7) === monthKey
   ).length;
 
   const tiles = [
@@ -204,7 +309,7 @@ function SummaryTiles({ list }) {
       Icon: BookOpen,
       title: "Courses",
       value: courses,
-      note: "Total Courses",
+      note: "Courses with students",
       tone: "purple",
     },
   ];
@@ -230,7 +335,9 @@ function SummaryTiles({ list }) {
   );
 }
 
-function Modal({ title, onClose, children }) {
+/* outsideClose={false} is used by the form, so a stray click outside
+   the box does not throw away what the admin has typed. */
+function Modal({ title, onClose, children, outsideClose = true }) {
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
@@ -238,7 +345,7 @@ function Modal({ title, onClose, children }) {
   }, [onClose]);
 
   return (
-    <div className="st-modal-overlay" onClick={onClose}>
+    <div className="st-modal-overlay" onClick={outsideClose ? onClose : undefined}>
       <div
         className="st-modal"
         role="dialog"
@@ -317,11 +424,11 @@ function StudentForm({ initial, list, onSave, onClose }) {
   };
 
   return (
-    <Modal title={isEdit ? "Edit student" : "Add student"} onClose={onClose}>
+    <Modal title={isEdit ? "Edit student" : "Add student"} onClose={onClose} outsideClose={false}>
       <form className="st-form" onSubmit={submit} noValidate>
         <label>
           Full name
-          <input name="name" value={form.name} onChange={change} placeholder="e.g. Rahul Sharma" autoFocus />
+          <input name="name" value={form.name} onChange={change} maxLength={60} placeholder="e.g. Rahul Sharma" autoFocus />
         </label>
         <label>
           Email
@@ -404,15 +511,18 @@ function Students() {
   /* a new search always starts on the first page */
   useEffect(() => setPage(1), [search]);
 
-  /* close the row menu on outside click, scroll or resize */
+  /* close the row menu on outside click, scroll, resize or Escape */
   useEffect(() => {
     if (!menu) return undefined;
     const close = () => setMenu(null);
+    const onKey = (e) => e.key === "Escape" && setMenu(null);
     document.addEventListener("click", close);
+    document.addEventListener("keydown", onKey);
     window.addEventListener("scroll", close, true);
     window.addEventListener("resize", close);
     return () => {
       document.removeEventListener("click", close);
+      document.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", close, true);
       window.removeEventListener("resize", close);
     };
@@ -420,18 +530,19 @@ function Students() {
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const phoneQuery = normalizePhone(q);
     const filtered = students.filter(
       (s) =>
         (course === "All" || s.course === course) &&
         (batch === "All" || s.batch === batch) &&
         (status === "All" || s.status === status) &&
         (!q ||
-          s.name.toLowerCase().includes(q) ||
-          s.id.toLowerCase().includes(q) ||
-          s.email.toLowerCase().includes(q) ||
-          s.course.toLowerCase().includes(q) ||
-          s.batch.toLowerCase().includes(q) ||
-          s.phone.includes(q.replace(/\D/g, "") || "\u0000"))
+          text(s.name).toLowerCase().includes(q) ||
+          text(s.id).toLowerCase().includes(q) ||
+          text(s.email).toLowerCase().includes(q) ||
+          text(s.course).toLowerCase().includes(q) ||
+          text(s.batch).toLowerCase().includes(q) ||
+          (phoneQuery !== "" && text(s.phone).includes(phoneQuery)))
     );
     if (!sort.key) return filtered;
     const sorted = [...filtered].sort(SORTERS[sort.key]);
@@ -494,8 +605,19 @@ function Students() {
 
   const deleteStudent = (item) => {
     setMenu(null);
-    if (window.confirm(`Delete ${item.name}? This cannot be undone.`)) {
+    if (
+      window.confirm(
+        `Delete ${item.name}? Their fee record will be removed too. This cannot be undone.`
+      )
+    ) {
       setStudents((prev) => prev.filter((s) => s.id !== item.id));
+      /* remove the matching fee record, otherwise a new student that
+         gets the same ID would inherit this student's payments */
+      saveList(
+        "fees",
+        loadList("fees", seedFees).filter((r) => r.id !== item.id)
+      );
+      logActivity({ type: "student", title: "Student removed", sub: `${item.name} – ${item.batch}` });
       setNotice({ type: "success", text: `${item.name} was deleted.` });
     }
   };
@@ -518,7 +640,9 @@ function Students() {
     setMenu({ id, style });
   };
 
-  /* CSV columns: name, email, phone, course, batch, joining date, status */
+  /* CSV columns: name, email, phone, course, batch, joining date, status
+     A row is skipped when the course or batch is not one of the known
+     ones (it used to fall back silently to the first course). */
   const handleImport = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -543,16 +667,30 @@ function Students() {
       const [name = "", email = "", phone = "", c = "", b = "", date = "", st = ""] =
         line.split(",").map((cell) => cell.trim());
 
-      const matchedCourse =
-        COURSES.find((x) => x.toLowerCase() === c.toLowerCase()) || COURSES[0];
+      const matchedCourse = COURSES.find((x) => x.toLowerCase() === c.toLowerCase());
+      if (!matchedCourse) {
+        skipped += 1;
+        return;
+      }
       const batches = COURSE_BATCHES[matchedCourse];
+      const matchedBatch = b
+        ? batches.find((x) => x.toLowerCase() === b.toLowerCase())
+        : batches[0];
+      if (!matchedBatch) {
+        skipped += 1;
+        return;
+      }
+
       const row = {
         name,
         email,
         phone: normalizePhone(phone),
         course: matchedCourse,
-        batch: batches.find((x) => x.toLowerCase() === b.toLowerCase()) || batches[0],
-        joiningDate: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : isoDaysAgo(0),
+        batch: matchedBatch,
+        joiningDate:
+          /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date))
+            ? date
+            : isoDaysAgo(0),
         status: /^inactive$/i.test(st) ? "Inactive" : "Active",
       };
 
@@ -577,16 +715,29 @@ function Students() {
     setNotice({
       type: added.length ? "success" : "error",
       text: added.length
-        ? `Imported ${added.length} ${added.length === 1 ? "student" : "students"}${
-            skipped ? `. Skipped ${skipped} invalid or duplicate rows` : ""
-          }.`
-        : "No students were imported. Check the file format and try again.",
+        ? `Imported ${added.length} ${added.length === 1 ? "student" : "students"}${skipped ? `. Skipped ${skipped} rows (invalid, duplicate, or unknown course or batch)` : ""
+        }.`
+        : "No students were imported. Check the file format, course and batch names, and try again.",
     });
   };
 
   const menuStudent = menu ? students.find((s) => s.id === menu.id) : null;
   const showingFrom = visible.length === 0 ? 0 : start + 1;
   const showingTo = Math.min(start + PAGE_SIZE, visible.length);
+
+  const courseOptions = [
+    { value: "All", label: "All Courses" },
+    ...COURSES.map((c) => ({ value: c, label: c })),
+  ];
+  const batchOptions = [
+    { value: "All", label: "All Batches" },
+    ...(course === "All" ? ALL_BATCHES : COURSE_BATCHES[course]).map((b) => ({ value: b, label: b })),
+  ];
+  const statusOptions = [
+    { value: "All", label: "All Status" },
+    { value: "Active", label: "Active" },
+    { value: "Inactive", label: "Inactive" },
+  ];
 
   return (
     <div className="students-page">
@@ -653,50 +804,36 @@ function Students() {
             />
           </label>
 
-          <select
-            className="st-select"
-            aria-label="Filter by course"
+          <Dropdown
+            label="Filter by course"
             value={course}
-            onChange={(e) => {
-              setCourse(e.target.value);
+            options={courseOptions}
+            onChange={(v) => {
+              setCourse(v);
               setBatch("All");
               setPage(1);
             }}
-          >
-            <option value="All">All Courses</option>
-            {COURSES.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
+          />
 
-          <select
-            className="st-select"
-            aria-label="Filter by batch"
+          <Dropdown
+            label="Filter by batch"
             value={batch}
-            onChange={(e) => {
-              setBatch(e.target.value);
+            options={batchOptions}
+            onChange={(v) => {
+              setBatch(v);
               setPage(1);
             }}
-          >
-            <option value="All">All Batches</option>
-            {(course === "All" ? ALL_BATCHES : COURSE_BATCHES[course]).map((b) => (
-              <option key={b} value={b}>{b}</option>
-            ))}
-          </select>
+          />
 
-          <select
-            className="st-select"
-            aria-label="Filter by status"
+          <Dropdown
+            label="Filter by status"
             value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
+            options={statusOptions}
+            onChange={(v) => {
+              setStatus(v);
               setPage(1);
             }}
-          >
-            <option value="All">All Status</option>
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
-          </select>
+          />
 
           <button type="button" className="st-reset" onClick={resetFilters}>
             <RotateCcw size={15} />

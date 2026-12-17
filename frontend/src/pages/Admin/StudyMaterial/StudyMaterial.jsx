@@ -11,6 +11,10 @@ import "./StudyMaterial.css";
   Search,
   ImageIcon,
   Video,
+  RotateCcw,
+  Presentation,
+  File,
+  X,
 } from "lucide-react";
 
 /* ---------------------------------------------------------
