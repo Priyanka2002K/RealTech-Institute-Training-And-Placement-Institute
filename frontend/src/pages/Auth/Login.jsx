@@ -2,59 +2,48 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import "./Login.css";
-import logo from "../../assets/logo.png";
-import heroImg from "../../assets/login-hero.jpg";
-import { getSession, homeFor, login } from "../../services/authService";
 
-const MailIcon = () => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <rect x="3" y="5" width="18" height="14" rx="2" />
-    <path d="m3 7 9 6 9-6" />
+import logo from "../../assets/logo.png";
+import heroImg from "../../assets/lgoin-hero-backgroundd.png";
+
+import {
+  getSession,
+  homeFor,
+  login,
+} from "../../services/authService";
+
+const UserIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Z" />
+    <path d="M3.5 21a8.5 8.5 0 0 1 17 0H3.5Z" />
   </svg>
 );
 
 const LockIcon = () => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <rect x="4" y="11" width="16" height="9" rx="2" />
-    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+    aria-hidden="true">
+    <rect x="4" y="10" width="16" height="11" rx="2" />
+    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
   </svg>
 );
 
 const EyeIcon = ({ off }) => (
-  <svg
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
+    aria-hidden="true">
     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
     <circle cx="12" cy="12" r="3" />
     {off && <path d="m4 4 16 16" />}
+  </svg>
+);
+
+const ArrowIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+    aria-hidden="true">
+    <path d="M5 12h14" />
+    <path d="m13 6 6 6-6 6" />
   </svg>
 );
 
@@ -67,13 +56,22 @@ export default function Login() {
   });
 
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
 
-  // Redirect an already logged-in user to their dashboard.
   const session = getSession();
 
   if (session) {
-    return <Navigate to={homeFor(session.role)} replace />;
+    return (
+      <Navigate
+        to={
+          session.role === "student" && session.mustChangePassword
+            ? "/student/change-password"
+            : homeFor(session.role)
+        }
+        replace
+      />
+    );
   }
 
   const handleChange = (e) => {
@@ -89,42 +87,57 @@ export default function Login() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setError("");
 
-    const email = form.email.trim();
+    const identifier = form.email.trim();
     const password = form.password;
 
-    if (!email || !password) {
-      setError("Enter your email and password to log in.");
+    if (!identifier || !password) {
+      setError("Please enter your User ID or email and password.");
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError("Please enter a valid email address.");
-      return;
+    try {
+      const user = login(identifier, password);
+
+      if (!user?.role) {
+        setError("Unable to log in. Please try again.");
+        return;
+      }
+
+      if (user.role === "student" && user.mustChangePassword) {
+        navigate("/student/change-password", { replace: true });
+      } else {
+        navigate(homeFor(user.role), { replace: true });
+      }
+    } catch (err) {
+      setError(err.message || "Invalid login credentials.");
     }
-
-    // Existing frontend login logic.
-    // Replace this with the backend API when authentication is implemented.
-    const user = login(email);
-
-    if (!user?.role) {
-      setError("Unable to log in. Please try again.");
-      return;
-    }
-
-    navigate(homeFor(user.role), { replace: true });
   };
 
   return (
-    <main className="login-page">
-      <section className="login-card">
-        {/* Left side: Login form */}
-        <div className="login-left">
-          <img src={logo} alt="Real-Tech" className="login-logo" />
+    <main
+      className="login-page"
+      style={{
+        "--login-background": `url("${heroImg}")`,
+      }}
+    >
+      <div className="login-background-overlay" />
+
+      <section className="login-workspace">
+        <div className="login-card">
+
+          <div className="login-logo-wrapper">
+            <img
+              src={logo}
+              alt="REAL-TECH Institute"
+              className="login-logo"
+            />
+          </div>
 
           <div className="login-head">
             <h1>Welcome Back!</h1>
-            <p>Login to your account</p>
+            <p>Sign in to continue your learning journey.</p>
           </div>
 
           <form
@@ -134,17 +147,17 @@ export default function Login() {
           >
             <label className="login-field">
               <span className="login-icon">
-                <MailIcon />
+                <UserIcon />
               </span>
 
               <input
-                type="email"
+                type="text"
                 name="email"
-                placeholder="Email Address"
+                placeholder="Username or Email Address"
                 value={form.email}
                 onChange={handleChange}
-                autoComplete="email"
-                aria-label="Email Address"
+                autoComplete="username"
+                aria-label="Username or Email Address"
               />
             </label>
 
@@ -166,23 +179,29 @@ export default function Login() {
               <button
                 type="button"
                 className="login-eye"
-                onClick={() =>
-                  setShowPassword((prev) => !prev)
-                }
-                aria-label={
-                  showPassword ? "Hide password" : "Show password"
-                }
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 <EyeIcon off={showPassword} />
               </button>
             </label>
 
-            <Link
-              to="/forgot-password"
-              className="login-forgot"
-            >
-              Forgot password?
-            </Link>
+            <div className="login-options">
+              <label className="remember-me">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                />
+
+                <span className="remember-checkmark" />
+                <span>Remember Me</span>
+              </label>
+
+              <Link to="/forgot-password" className="login-forgot">
+                Forgot Password?
+              </Link>
+            </div>
 
             {error && (
               <p className="login-error" role="alert">
@@ -191,22 +210,17 @@ export default function Login() {
             )}
 
             <button type="submit" className="login-btn">
-              Login
+              <span>Login to Your Account</span>
+              <ArrowIcon />
             </button>
           </form>
 
-          <p className="login-switch">
-            Don’t have an account?{" "}
-            <Link to="/register">Sign Up.</Link>
-          </p>
-        </div>
+          <div className="login-footer">
+            <span className="footer-line" />
+            <p>Need help? Contact your institute administrator.</p>
+            <span className="footer-line" />
+          </div>
 
-        {/* Right side: Existing hero image */}
-        <div className="login-right">
-          <img
-            src={heroImg}
-            alt="Where Technology Meets Opportunity"
-          />
         </div>
       </section>
     </main>

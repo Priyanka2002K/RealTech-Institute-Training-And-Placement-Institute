@@ -1,17 +1,27 @@
+
 import { Navigate } from "react-router-dom";
 import ProtectedRoute from "./ProtectedRoute";
 import { getSession, homeFor } from "../services/authService";
 
-/* Only lets the matching role in. A student who types an /admin URL
-   lands on the student dashboard, and the other way round. */
-export default function RoleBasedRoute({ role, children }) {
+export default function RoleBasedRoute({
+  role,
+  children,
+  allowPasswordChange = false,
+}) {
   const session = getSession();
+
   return (
     <ProtectedRoute>
-      {session?.role === role ? (
-        children
-      ) : (
+      {session?.role !== role ? (
         <Navigate to={homeFor(session?.role)} replace />
+      ) : (
+        role === "student" &&
+        session.mustChangePassword &&
+        !allowPasswordChange ? (
+          <Navigate to="/student/change-password" replace />
+        ) : (
+          children
+        )
       )}
     </ProtectedRoute>
   );

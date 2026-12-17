@@ -1,11 +1,8 @@
+
 import { useCallback, useState } from "react";
 
 /* ---------------------------------------------------------
    ONE PLACE FOR ADMIN DATA
-   Every admin page reads and writes through loadList /
-   saveList. Today they use localStorage; to connect your
-   backend, replace the bodies of these two functions with
-   API calls. Nothing else has to change.
 --------------------------------------------------------- */
 
 const PREFIX = "realtech_admin_";
@@ -36,13 +33,13 @@ export function saveList(key, list) {
   try {
     localStorage.setItem(PREFIX + key, JSON.stringify(list));
   } catch {
-    /* storage full or blocked: the page keeps working in memory */
+    /* storage full or blocked */
   }
 }
 
-/* useState that also saves every change */
 export function useStoredList(key, seed) {
   const [list, setList] = useState(() => loadList(key, seed));
+
   const update = useCallback(
     (next) => {
       setList((prev) => {
@@ -53,6 +50,7 @@ export function useStoredList(key, seed) {
     },
     [key]
   );
+
   return [list, update];
 }
 
@@ -67,16 +65,6 @@ export const COURSE_BATCHES = {
   MCA: ["MCA-01"],
   Bcom: ["Bcom-01"],
 };
-export const seedBatches = Object.entries(COURSE_BATCHES).flatMap(
-  ([course, batches]) =>
-    batches.map((batch, index) => ({
-      id: `${course}-${index + 1}`,
-      name: batch,
-      batch,
-      course,
-      status: "Active",
-    }))
-);
 
 const seedStudentsBase = [
   { id: "STU001", name: "Rahul Sharma", email: "rahul@123.com", phone: "6745364532", course: "Btech", batch: "Btech-01", joiningDate: isoDaysAgo(0), status: "Active" },
@@ -100,6 +88,7 @@ const generatedStudents = Array.from({ length: 38 }, (_, i) => {
   const batches = COURSE_BATCHES[course];
   const first = FIRST_NAMES[i % FIRST_NAMES.length];
   const last = LAST_NAMES[i % LAST_NAMES.length];
+
   return {
     id: `STU${String(11 + i).padStart(3, "0")}`,
     name: `${first} ${last}`,
@@ -149,18 +138,25 @@ export const seedFees = [
 
 /* ---------------------------------------------------------
    ASSIGNMENTS
-   Every assignment keeps one entry per student. A submitted
-   or reviewed entry has a submittedOn date (and fileUrl once
-   your backend stores the uploaded file).
 --------------------------------------------------------- */
 
-export const ASSIGNMENT_STUDENTS = ["Rahul Sharma", "Priya Varma", "Riya Singh", "Neha Patel", "Amit Gupta", "Rohit Kumar", "Anjali Kumar", "Vikas Gupta"];
+export const ASSIGNMENT_STUDENTS = [
+  "Rahul Sharma",
+  "Priya Varma",
+  "Riya Singh",
+  "Neha Patel",
+  "Amit Gupta",
+  "Rohit Kumar",
+  "Anjali Kumar",
+  "Vikas Gupta",
+];
 
-/* "S" submitted, "R" reviewed, "P" pending, one letter per student */
 export const makeEntries = (pattern) =>
   ASSIGNMENT_STUDENTS.map((name, i) => {
     const code = pattern[i] || "P";
-    const status = code === "S" ? "Submitted" : code === "R" ? "Reviewed" : "Pending";
+    const status =
+      code === "S" ? "Submitted" : code === "R" ? "Reviewed" : "Pending";
+
     return {
       name,
       status,
@@ -178,12 +174,13 @@ export const seedAssignments = [
   { id: "AS007", title: "Loops and Functions", course: "Python", batch: "Batch 03", dueDate: dayOffset(8), maxMarks: 15, status: "Active", description: "Solve ten practice problems on loops and functions.", entries: makeEntries("SPPPPPPP") },
 ];
 
-/* every submitted / reviewed entry of every assignment, newest first */
 export function flattenSubmissions(assignments) {
   const rows = [];
+
   assignments.forEach((a) =>
     a.entries.forEach((e) => {
       if (e.status === "Pending") return;
+
       rows.push({
         key: `${a.id}-${e.name}`,
         assignmentId: a.id,
@@ -196,20 +193,25 @@ export function flattenSubmissions(assignments) {
       });
     })
   );
-  return rows.sort((x, y) => y.date.localeCompare(x.date) || x.key.localeCompare(y.key));
+
+  return rows.sort(
+    (x, y) => y.date.localeCompare(x.date) || x.key.localeCompare(y.key)
+  );
 }
 
 /* ---------------------------------------------------------
    ACTIVITY LOG
-   Each record has a real timestamp (`at`). logActivity() is
-   called by the pages when something happens.
 --------------------------------------------------------- */
 
 const stamp = (daysAgo, hour, minute) => {
   const d = new Date();
   d.setDate(d.getDate() - daysAgo);
   d.setHours(hour, minute, 0, 0);
-  if (d.getTime() > Date.now()) return new Date(Date.now() - (minute + 1) * 60000).toISOString();
+
+  if (d.getTime() > Date.now()) {
+    return new Date(Date.now() - (minute + 1) * 60000).toISOString();
+  }
+
   return d.toISOString();
 };
 
@@ -235,6 +237,7 @@ export function logActivity({ type, title, sub }) {
     sub,
     at: new Date().toISOString(),
   };
+
   saveList("activities", [entry, ...loadActivities()].slice(0, 300));
 }
 
@@ -244,25 +247,27 @@ const startOfDay = (d) => {
   return x;
 };
 
-/* range: "today" | "yesterday" | "week" (today and the 6 days before) */
 export function activityInRange(iso, range) {
   const t = new Date(iso).getTime();
   const today = startOfDay(new Date());
+
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
+
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
+
   const weekStart = new Date(today);
   weekStart.setDate(weekStart.getDate() - 6);
 
   if (range === "today") return t >= today.getTime() && t < tomorrow.getTime();
   if (range === "yesterday") return t >= yesterday.getTime() && t < today.getTime();
+
   return t >= weekStart.getTime() && t < tomorrow.getTime();
 }
 
 /* ---------------------------------------------------------
    SEARCH ACROSS STUDENTS, COURSES AND FEES
-   Partial, case-insensitive match on the main fields.
 --------------------------------------------------------- */
 
 const has = (q, ...fields) =>
@@ -270,7 +275,9 @@ const has = (q, ...fields) =>
 
 export function searchAll(raw) {
   const q = String(raw || "").trim().toLowerCase();
+
   if (!q) return { students: [], courses: [], fees: [] };
+
   return {
     students: loadList("students", seedStudents).filter((s) =>
       has(q, s.name, s.id, s.email, s.phone, s.course, s.batch)
@@ -283,27 +290,26 @@ export function searchAll(raw) {
     ),
   };
 }
-<<<<<<< HEAD
-export const COURSE_COLORS = [
-  "#ff8b24",
-  "#4caf50",
-  "#2196f3",
-  "#9c27b0",
-  "#f44336",
-  "#009688",
-=======
+
 /* ---------------------------------------------------------
    BATCHES
-   Course names match COURSE_BATCHES so Students, Courses,
-   Fees and Batches all use the same names.
+   Shared batch data and course color mapping.
 --------------------------------------------------------- */
+
+export const COURSE_COLORS = {
+  Btech: "#1f7cf5",
+  Bcs: "#12994a",
+  BCA: "#ff6a00",
+  MCA: "#8a3ffc",
+  Bcom: "#8a3ffc",
+};
+
 export const seedBatches = [
-  { id: 1, name: "BCA-01",   code: "BCA-01",   course: "BCA",   students: 32, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active",   color: "#ff6a00" },
-  { id: 2, name: "Btech-01", code: "BT-01",    course: "Btech", students: 28, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active",   color: "#1f7cf5" },
-  { id: 3, name: "Btech-02", code: "BT-02",    course: "Btech", students: 26, timing: "11:30 AM - 01:30 PM", days: "Mon - Fri", status: "Active",   color: "#a64dff" },
-  { id: 4, name: "Bcs-01",   code: "BCS-01",   course: "Bcs",   students: 24, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active",   color: "#12994a" },
-  { id: 5, name: "Bcs-02",   code: "BCS-02",   course: "Bcs",   students: 22, timing: "11:30 AM - 01:30 PM", days: "Mon - Fri", status: "Active",   color: "#f5c400" },
-  { id: 6, name: "Bcom-01",  code: "BCOM-01",  course: "Bcom",  students: 22, timing: "02:00 PM - 04:00 PM", days: "Mon - Fri", status: "Active",   color: "#8a3ffc" },
-  { id: 7, name: "MCA-01",   code: "MCA-01",   course: "MCA",   students: 18, timing: "09:00 AM - 12:00 PM", days: "Sat - Sun", status: "Inactive", color: "#1f7cf5" },
->>>>>>> 16aa40b231f2202902d3f866aa50e612082cb218
+  { id: 1, name: "BCA-01", code: "BCA-01", course: "BCA", students: 32, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active", color: COURSE_COLORS.BCA },
+  { id: 2, name: "Btech-01", code: "BT-01", course: "Btech", students: 28, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active", color: COURSE_COLORS.Btech },
+  { id: 3, name: "Btech-02", code: "BT-02", course: "Btech", students: 26, timing: "11:30 AM - 01:30 PM", days: "Mon - Fri", status: "Active", color: COURSE_COLORS.Btech },
+  { id: 4, name: "Bcs-01", code: "BCS-01", course: "Bcs", students: 24, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active", color: COURSE_COLORS.Bcs },
+  { id: 5, name: "Bcs-02", code: "BCS-02", course: "Bcs", students: 22, timing: "11:30 AM - 01:30 PM", days: "Mon - Fri", status: "Active", color: COURSE_COLORS.Bcs },
+  { id: 6, name: "Bcom-01", code: "BCOM-01", course: "Bcom", students: 22, timing: "02:00 PM - 04:00 PM", days: "Mon - Fri", status: "Active", color: COURSE_COLORS.Bcom },
+  { id: 7, name: "MCA-01", code: "MCA-01", course: "MCA", students: 18, timing: "09:00 AM - 12:00 PM", days: "Sat - Sun", status: "Inactive", color: COURSE_COLORS.MCA },
 ];

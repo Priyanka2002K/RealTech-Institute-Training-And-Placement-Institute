@@ -806,3 +806,33 @@
     transition: none !important;
   }
 }
+
+
+/* Course thumbnail container */
+.mcs-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 120px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+/* Display the complete course image */
+.mcs-thumb-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  border-radius: inherit;
+}
+
+/* Smaller image in course details */
+.mcs-thumb.is-small {
+  width: 84px;
+  height: 66px;
+}

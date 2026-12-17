@@ -19,17 +19,11 @@ import {
 } from "lucide-react";
 
 import {
-<<<<<<< HEAD
   COURSE_BATCHES,
   COURSE_COLORS,
   logActivity,
   seedBatches,
   useStoredList,
-=======
-COURSE_BATCHES,
-seedBatches,
-useStoredList,
->>>>>>> 16aa40b231f2202902d3f866aa50e612082cb218
 } from "../../../services/adminData";
 
 import "./Batches.css";
@@ -43,28 +37,6 @@ import "./Batches.css";
 --------------------------------------------------------- */
 
 const COURSES = Object.keys(COURSE_BATCHES);
-<<<<<<< HEAD
-=======
-
-const COURSE_COLORS = {
-  BCA: "#ff6a00",
- Btech: "#1f7cf5",
- Bcs: "#12994a",
- Bcom: "#8a3ffc",
-  MCA: "#8a3ffc",
-};
-
-const initialBatches = [
-  { id: 1, name: "BCA-01", code: "BCA-01", course: "BCA", students: 32, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active", color: "#ff6a00" },
-  { id: 2, name: "BCA-02", code: "BCA-02", course: "BCA", students: 30, timing: "11:30 AM - 01:30 PM", days: "Mon - Fri", status: "Active", color: "#a64dff" },
-  { id: 3, name: "B.Tech-01", code: "BT-01", course: "B.Tech", students: 28, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active", color: "#1f7cf5" },
-  { id: 4, name: "B.Tech-02", code: "BT-02", course: "B.Tech", students: 26, timing: "11:30 AM - 01:30 PM", days: "Mon - Fri", status: "Active", color: "#ff1493" },
-  { id: 5, name: "B.Com-01", code: "BC-01", course: "B.Com", students: 24, timing: "09:00 AM - 11:00 AM", days: "Mon - Fri", status: "Active", color: "#12994a" },
-  { id: 6, name: "B.Com-02", code: "BC-02", course: "B.Com", students: 22, timing: "11:30 AM - 01:30 PM", days: "Mon - Fri", status: "Active", color: "#f5c400" },
-  { id: 7, name: "MCA-01", code: "MCA-01", course: "MCA", students: 18, timing: "02:00 PM - 04:00 PM", days: "Mon - Fri", status: "Inactive", color: "#8a3ffc" },
-  { id: 8, name: "MCA-02", code: "MCA-02", course: "MCA", students: 15, timing: "09:00 AM - 12:00 PM", days: "Sat - Sun", status: "Active", color: "#1f7cf5" },
-];
->>>>>>> 16aa40b231f2202902d3f866aa50e612082cb218
 
 /* ---------------------------------------------------------
    HELPERS

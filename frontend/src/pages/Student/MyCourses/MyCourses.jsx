@@ -18,7 +18,9 @@ import {
   Terminal,
   X,
 } from "lucide-react";
-
+import fullstackImage from "../../../assets/fullstack-course.png";
+import javaImage from "../../../assets/java-course.png";
+import pythonImage from "../../../assets/python-course.png";
 import "./MyCourses.css";
 
 /* ---------------------------------------------------------
@@ -41,6 +43,7 @@ const RAW_COURSES = [
     batch: "Batch A",
     Icon: Monitor,
     tone: "fullstack",
+    image: fullstackImage,
     modules: [
       {
         name: "Introduction",
@@ -100,6 +103,7 @@ const RAW_COURSES = [
     batch: "Batch B",
     Icon: Coffee,
     tone: "java",
+    image: javaImage,
     modules: [
       {
         name: "Java Basics",
@@ -136,6 +140,7 @@ const RAW_COURSES = [
     code: "FSWD-03",
     batch: "Batch C",
     Icon: Terminal,
+    image: pythonImage,
     tone: "python",
     modules: [
       {
@@ -244,17 +249,23 @@ function saveProgress(progress) {
    SMALL COMPONENTS
 --------------------------------------------------------- */
 
+
 function Thumb({ course, small }) {
-  const Icon = course.Icon;
   return (
     <span
-      className={`mcs-thumb mcs-thumb-${course.tone} ${small ? "is-small" : ""}`}
-      aria-hidden="true"
+      className={`mcs-thumb mcs-thumb-${course.tone} ${
+        small ? "is-small" : ""
+      }`}
     >
-      <Icon size={small ? 32 : 38} strokeWidth={1.7} />
+      <img
+        src={course.image}
+        alt={`${course.title} course`}
+        className="mcs-thumb-image"
+      />
     </span>
   );
 }
+
 
 function Bar({ value, label }) {
   return (

@@ -650,11 +650,7 @@ function MyBatch() {
   return (
     <div className="my-batch-page">
       <div className="batch-container">
-        <nav className="batch-breadcrumb" aria-label="Breadcrumb">
-          <span>Home</span>
-          <ChevronRight size={15} />
-          <span aria-current="page">My Batch</span>
-        </nav>
+        
         <header className="batch-page-header">
           <div className="batch-title-row">
             <span className="batch-title-icon" aria-hidden="true">

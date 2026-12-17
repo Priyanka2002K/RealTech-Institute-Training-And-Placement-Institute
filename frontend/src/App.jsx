@@ -1,3 +1,4 @@
+
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 /* Route guards */
@@ -13,6 +14,7 @@ import Login from "./pages/Auth/Login";
 import Register from "./pages/Auth/Register";
 import ForgotPassword from "./pages/Auth/ForgotPassword";
 import ResetPassword from "./pages/Auth/ResetPassword";
+import ChangePassword from "./pages/Auth/ChangePassword";
 
 /* Student pages */
 import StudentDashboard from "./pages/Student/Dashboard/Dashboard";
@@ -44,14 +46,14 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public */}
+        {/* Public routes */}
         <Route path="/" element={<Welcome />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password/:token" element={<ResetPassword />} />
 
-        {/* Student portal (students only) */}
+        {/* Student portal */}
         <Route
           path="/student"
           element={
@@ -72,7 +74,7 @@ function App() {
           <Route path="*" element={<Navigate to="/student/dashboard" replace />} />
         </Route>
 
-        {/* Admin portal (admins only) */}
+        {/* Admin portal */}
         <Route
           path="/admin"
           element={
@@ -98,6 +100,16 @@ function App() {
           <Route path="profile" element={<AdminProfile />} />
           <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
         </Route>
+
+        {/* Mandatory student password change */}
+        <Route
+          path="/student/change-password"
+          element={
+            <RoleBasedRoute role="student" allowPasswordChange>
+              <ChangePassword />
+            </RoleBasedRoute>
+          }
+        />
 
         {/* Unknown URL */}
         <Route path="*" element={<Navigate to="/" replace />} />

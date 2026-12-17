@@ -21,7 +21,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-
+import { saveStudentCredential } from "../../../services/authService";
 import {
   COURSE_BATCHES,
   isoDaysAgo,
@@ -120,6 +120,36 @@ const nextStudentId = (list) => {
     0
   );
   return `STU${String(highest + 1).padStart(3, "0")}`;
+};
+
+const generateTemporaryPassword = () => {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghijkmnopqrstuvwxyz";
+  const numbers = "23456789";
+  const symbols = "@#$!";
+
+  const all = upper + lower + numbers + symbols;
+  const random = new Uint32Array(12);
+  window.crypto.getRandomValues(random);
+
+  const password = [
+    upper[random[0] % upper.length],
+    lower[random[1] % lower.length],
+    numbers[random[2] % numbers.length],
+    symbols[random[3] % symbols.length],
+  ];
+
+  for (let i = 4; i < 12; i++) {
+    password.push(all[random[i] % all.length]);
+  }
+
+  // Shuffle the password characters
+  for (let i = password.length - 1; i > 0; i--) {
+    const j = random[i % 12] % (i + 1);
+    [password[i], password[j]] = [password[j], password[i]];
+  }
+
+  return password.join("");
 };
 
 /* One place for the rules, used by the form and by the CSV import */
@@ -394,9 +424,19 @@ function StudentDetails({ item, onClose }) {
 
 function StudentForm({ initial, list, onSave, onClose }) {
   const isEdit = Boolean(initial);
-  const [form, setForm] = useState(initial || EMPTY_FORM);
-  const [error, setError] = useState("");
 
+const [form, setForm] = useState(() =>
+  initial
+    ? initial
+    : {
+        ...EMPTY_FORM,
+        userId: nextStudentId(list),
+        temporaryPassword: generateTemporaryPassword(),
+      }
+);
+
+const [showPassword, setShowPassword] = useState(true);
+const [error, setError] = useState("");
   const change = (e) => {
     const { name, value } = e.target;
     setError("");
@@ -469,6 +509,57 @@ function StudentForm({ initial, list, onSave, onClose }) {
             </select>
           </label>
         </div>
+
+        {!isEdit && (
+  <div className="st-account-section">
+    <div className="st-account-heading">
+      <h4>Login Account Details</h4>
+      <p>Credentials generated for the student's first login.</p>
+    </div>
+
+    <div className="st-form-row">
+      <label>
+        Student User ID
+        <input value={form.userId} readOnly />
+      </label>
+
+      <label>
+        Temporary Password
+        <div className="st-password-field">
+          <input
+            type={showPassword ? "text" : "password"}
+            value={form.temporaryPassword}
+            readOnly
+          />
+
+          <button
+            type="button"
+            className="st-password-generate"
+            onClick={() =>
+              setForm((prev) => ({
+                ...prev,
+                temporaryPassword: generateTemporaryPassword(),
+              }))
+            }
+          >
+            <RotateCcw size={15} />
+            Generate
+          </button>
+        </div>
+      </label>
+    </div>
+
+    <label className="st-password-visibility">
+      <input
+        type="checkbox"
+        checked={showPassword}
+        onChange={(e) => setShowPassword(e.target.checked)}
+      />
+      Show temporary password
+    </label>
+  </div>
+)}
+
 
         {error && <p className="st-form-error" role="alert">{error}</p>}
 
@@ -577,20 +668,73 @@ function Students() {
     setPage(1);
   };
 
-  const saveStudent = (data) => {
-    if (editing && editing !== "new") {
-      setStudents((prev) =>
-        prev.map((s) => (s.id === editing.id ? { ...s, ...data } : s))
-      );
-      setNotice({ type: "success", text: `${data.name} was updated.` });
-    } else {
-      setStudents((prev) => [{ ...data, id: nextStudentId(prev) }, ...prev]);
-      logActivity({ type: "student", title: "New student added", sub: `${data.name} – ${data.batch}` });
-      resetFilters();
-      setNotice({ type: "success", text: `${data.name} was added.` });
-    }
+
+const saveStudent = (data) => {
+  // EDIT EXISTING STUDENT
+  if (editing && editing !== "new") {
+    setStudents((prev) =>
+      prev.map((s) =>
+        s.id === editing.id ? { ...s, ...data } : s
+      )
+    );
+
+    setNotice({
+      type: "success",
+      text: `${data.name} was updated.`,
+    });
+
     setEditing(null);
+    return;
+  }
+
+  // CREATE NEW STUDENT
+  const {
+    userId,
+    temporaryPassword,
+    ...studentData
+  } = data;
+
+  const newStudent = {
+    ...studentData,
+    id: userId,
+    mustChangePassword: true,
   };
+
+  try {
+    // STEP 1: Save student login credentials
+    saveStudentCredential(newStudent, temporaryPassword);
+
+    // STEP 2: Save student profile
+    setStudents((prev) => [newStudent, ...prev]);
+
+    // STEP 3: Record admin activity
+    logActivity({
+      type: "student",
+      title: "New student added",
+      sub: `${studentData.name} – ${studentData.batch}`,
+    });
+
+    // STEP 4: Reset filters
+    resetFilters();
+
+    // STEP 5: Show generated credentials
+    setNotice({
+      type: "success",
+      text: `${studentData.name} added successfully. User ID: ${userId}. Temporary Password: ${temporaryPassword}`,
+    });
+
+    setEditing(null);
+
+  } catch (error) {
+    console.error("Student account creation failed:", error);
+
+    setNotice({
+      type: "error",
+      text: error.message || "Unable to create student account.",
+    });
+  }
+};
+
 
   const toggleStatus = (id) => {
     setStudents((prev) =>
@@ -715,16 +859,8 @@ function Students() {
     setNotice({
       type: added.length ? "success" : "error",
       text: added.length
-<<<<<<< HEAD
-        ? `Imported ${added.length} ${added.length === 1 ? "student" : "students"}${skipped ? `. Skipped ${skipped} rows (invalid, duplicate, or unknown course or batch)` : ""
-        }.`
-        : "No students were imported. Check the file format, course and batch names, and try again.",
-=======
-        ? `Imported ${added.length} ${added.length === 1 ? "student" : "students"}${skipped ? `. Skipped ${skipped} invalid or duplicate rows` : ""
-        }.`
-        : "No students were imported. Check the file format and try again.",
->>>>>>> 16aa40b231f2202902d3f866aa50e612082cb218
-    });
+? `Imported ${added.length} ${added.length === 1 ? "student" : "students"}${skipped ? `. Skipped ${skipped} rows (invalid, duplicate, or unknown course or batch)` : ""}.`
+: "No students were imported. Check the file format, course and batch names, and try again.",    });
   };
 
   const menuStudent = menu ? students.find((s) => s.id === menu.id) : null;
