@@ -97,7 +97,7 @@ export default function ForgotPassword() {
               {loading ? "Sending…" : "Send reset link"}
             </button>
 
-            <Link to="/" className="fp-back">
+            <Link to="/login" className="fp-back">
               <BackIcon /> Back to Login
             </Link>
           </form>
@@ -134,7 +134,7 @@ export default function ForgotPassword() {
               </p>
             )}
 
-            <Link to="/" className="fp-back">
+            <Link to="/login" className="fp-back">
               <BackIcon /> Back to Login
             </Link>
           </div>

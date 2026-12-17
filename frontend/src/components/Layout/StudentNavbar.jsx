@@ -6,9 +6,6 @@ import { logout } from "../../services/authService";
 import { initials, useStudentProfile } from "../../services/studentProfileService";
 import "./StudentNavbar.css";
 
-/* Replace with your API / notification state later */
-
-
 /* The search box jumps to the page that matches what you type */
 const SEARCH_TARGETS = [
   { words: ["dashboard", "home"], path: "/student/dashboard" },
@@ -29,26 +26,25 @@ const SpeechRecognition =
     ? window.SpeechRecognition || window.webkitSpeechRecognition
     : null;
 
+/* Unread count saved by the Notifications page (3 until it has been opened) */
+const readUnreadCount = () => {
+  try {
+    const saved = localStorage.getItem("studentNotifications");
+    if (!saved) return 3;
+    const notifications = JSON.parse(saved);
+    if (!Array.isArray(notifications)) return 3;
+    return notifications.filter((n) => !n.read).length;
+  } catch {
+    return 3;
+  }
+};
+
 function StudentNavbar() {
   const navigate = useNavigate();
   const { profile, photo } = useStudentProfile();
 
   const [query, setQuery] = useState("");
-  const [unreadCount, setUnreadCount] = useState(() => {
-    try {
-      const saved = localStorage.getItem("studentNotifications");
-
-      if (!saved) return 3;
-
-      const notifications = JSON.parse(saved);
-
-      if (!Array.isArray(notifications)) return 3;
-
-      return notifications.filter((n) => !n.read).length;
-    } catch (error) {
-      return 3;
-    }
-  });
+  const [unreadCount, setUnreadCount] = useState(readUnreadCount);
   const [message, setMessage] = useState("");
   const [listening, setListening] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -56,7 +52,7 @@ function StudentNavbar() {
   const recognizer = useRef(null);
   const menuRef = useRef(null);
 
-  /* the "not found" hint disappears by itself */
+  /* the Notifications page tells us when the unread count changes */
   useEffect(() => {
     const updateUnreadCount = (event) => {
       if (typeof event.detail === "number") {
@@ -70,6 +66,8 @@ function StudentNavbar() {
       window.removeEventListener("notifications-updated", updateUnreadCount);
     };
   }, []);
+
+  /* the "not found" hint disappears by itself */
   useEffect(() => {
     if (!message) return undefined;
     const t = setTimeout(() => setMessage(""), 3500);

@@ -45,6 +45,7 @@ const initialNotifications = [
 --------------------------------------------------------- */
 
 const STEP = 6;
+const STORAGE_KEY = "studentNotifications";
 const TABS = ["All", "Unread", "Announcement", "Fee", "Assignment", "Class", "Material"];
 const TYPE_ICONS = {
   Announcement: Megaphone,
@@ -52,6 +53,16 @@ const TYPE_ICONS = {
   Assignment: ClipboardList,
   Class: CalendarDays,
   Material: BookOpen,
+};
+
+/* Reads the saved list. If it is missing or damaged, start with the demo list. */
+const loadNotifications = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return Array.isArray(saved) ? saved : initialNotifications;
+  } catch {
+    return initialNotifications;
+  }
 };
 
 const formatStamp = (iso) => {
@@ -120,24 +131,24 @@ function DetailsModal({ item, onClose, onOpen }) {
 
 function Notifications() {
   const navigate = useNavigate();
-  const [items, setItems] = useState(() => {
-    const saved = localStorage.getItem("studentNotifications");
-    return saved ? JSON.parse(saved) : initialNotifications;
-  });
+  const [items, setItems] = useState(loadNotifications);
   const [tab, setTab] = useState("All");
   const [search, setSearch] = useState("");
   const [shown, setShown] = useState(STEP);
   const [openId, setOpenId] = useState(null);
   const unread = items.filter((n) => !n.read).length;
 
+  /* save every change, and tell the navbar how many are unread */
   useEffect(() => {
-    localStorage.setItem("studentNotifications", JSON.stringify(items));
-
-    const unreadCount = items.filter((n) => !n.read).length;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      /* storage full or blocked: the page keeps working in memory */
+    }
 
     window.dispatchEvent(
       new CustomEvent("notifications-updated", {
-        detail: unreadCount,
+        detail: items.filter((n) => !n.read).length,
       })
     );
   }, [items]);
@@ -179,6 +190,15 @@ function Notifications() {
     setShown(STEP);
   };
 
+  const tabLabel = (t) =>
+    ({
+      Announcement: "Announcements",
+      Class: "Classes",
+      Material: "Materials",
+      Fee: "Fees",
+      Assignment: "Assignments",
+    })[t] || t;
+
   return (
     <div className="snt-page">
       <div className="snt-container">
@@ -212,7 +232,7 @@ function Notifications() {
           <div className="snt-tabs" role="group" aria-label="Filter notifications">
             {TABS.map((t) => (
               <button key={t} type="button" aria-pressed={tab === t} onClick={() => changeTab(t)}>
-                {t === "Announcement" ? "Announcements" : t === "Class" ? "Classes" : t === "Material" ? "Materials" : t === "Fee" ? "Fees" : t === "Assignment" ? "Assignments" : t}
+                {tabLabel(t)}
                 <span>{countFor(t)}</span>
               </button>
             ))}

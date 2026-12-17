@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   BookOpen,
@@ -24,13 +24,6 @@ import {
 import { useAdminSearch } from "../../../hooks/useAdminSearch";
 
 import "./Courses.css";
-
-/* ---------------------------------------------------------
-   DATA
-   Courses come from the shared data layer
-   (services/adminData.js). Every number on the page is
-   calculated from this list.
---------------------------------------------------------- */
 
 /* ---------------------------------------------------------
    HELPERS
@@ -158,94 +151,19 @@ function CourseForm({ initial, list, onSave, onClose }) {
   const [form, setForm] = useState(initial || EMPTY_FORM);
   const [error, setError] = useState("");
 
-const change = (e) => {
-  const { name, value } = e.target;
+  const change = (e) => {
+    const { name, value } = e.target;
 
-  if (name === "fee") {
-    const rawValue = value.replace(/,/g, "").replace(/\D/g, "");
-    setForm({ ...form, fee: rawValue });
-  } else {
-    setForm({ ...form, [name]: value });
-  }
+    if (name === "fee") {
+      const rawValue = value.replace(/,/g, "").replace(/\D/g, "");
+      setForm({ ...form, fee: rawValue });
+    } else {
+      setForm({ ...form, [name]: value });
+    }
 
-  setError("");
-};
-function DurationDropdown({ value, options, onChange }) {
-  const [open, setOpen] = useState(false);
-  const dropdownRef = useRef(null);
+    setError("");
+  };
 
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target)
-      ) {
-        setOpen(false);
-      }
-    };
-
-    const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, []);
-
-  const allOptions = ["All", ...options];
-
-  const selectedLabel =
-    value === "All" ? "All durations" : value;
-
-  return (
-    <div className="crs-duration-dropdown" ref={dropdownRef}>
-      <button
-        type="button"
-        className="crs-select"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        {selectedLabel}
-        <span className={`crs-dropdown-arrow ${open ? "is-open" : ""}`} />
-      </button>
-
-      {open && (
-        <div className="crs-duration-menu" role="listbox">
-          {allOptions.map((option) => {
-            const label =
-              option === "All" ? "All durations" : option;
-
-            return (
-              <button
-                key={option}
-                type="button"
-                role="option"
-                aria-selected={value === option}
-                className={`crs-duration-option ${
-                  value === option ? "selected" : ""
-                }`}
-                onClick={() => {
-                  onChange(option);
-                  setOpen(false);
-                }}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
   const submit = (e) => {
     e.preventDefault();
     if (!form.name.trim()) return setError("Enter the course name.");
@@ -287,20 +205,20 @@ function DurationDropdown({ value, options, onChange }) {
         </div>
         <div className="crs-form-row">
           <label>
-  Total fee (₹)
-  <input
-    name="fee"
-    type="text"
-    inputMode="numeric"
-    value={
-      form.fee === ""
-        ? ""
-        : Number(String(form.fee).replace(/,/g, "")).toLocaleString("en-IN")
-    }
-    onChange={change}
-    placeholder="e.g. 10,000"
-  />
-</label>
+            Total fee (₹)
+            <input
+              name="fee"
+              type="text"
+              inputMode="numeric"
+              value={
+                form.fee === ""
+                  ? ""
+                  : Number(String(form.fee).replace(/,/g, "")).toLocaleString("en-IN")
+              }
+              onChange={change}
+              placeholder="e.g. 10,000"
+            />
+          </label>
           <label>
             Status
             <select name="status" value={form.status} onChange={change}>
@@ -329,9 +247,7 @@ function DurationDropdown({ value, options, onChange }) {
   );
 }
 
-/* ---------------------------------------------------------
-   PAGE
---------------------------------------------------------- */
+/* Custom duration filter (themed hover instead of the browser's blue list) */
 function DurationDropdown({ duration, durations, onChange }) {
   const [open, setOpen] = useState(false);
 
@@ -342,25 +258,23 @@ function DurationDropdown({ duration, durations, onChange }) {
       <button
         type="button"
         className="crs-select crs-duration-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <span>
-          {duration === "All" ? "All durations" : duration}
-        </span>
+        <span>{duration === "All" ? "All durations" : duration}</span>
         <span className="crs-duration-arrow">⌄</span>
       </button>
 
       {open && (
-        <div className="crs-duration-menu">
+        <div className="crs-duration-menu" role="listbox">
           {options.map((item) => (
             <button
               type="button"
+              role="option"
+              aria-selected={duration === item}
               key={item}
-              className={
-                duration === item
-                  ? "crs-duration-option selected"
-                  : "crs-duration-option"
-              }
+              className={duration === item ? "crs-duration-option selected" : "crs-duration-option"}
               onClick={() => {
                 onChange(item);
                 setOpen(false);
@@ -374,6 +288,11 @@ function DurationDropdown({ duration, durations, onChange }) {
     </div>
   );
 }
+
+/* ---------------------------------------------------------
+   PAGE
+--------------------------------------------------------- */
+
 function Courses() {
   const navigate = useNavigate();
   const [courses, setCourses] = useStoredList("courses", seedCourses);
@@ -524,13 +443,13 @@ function Courses() {
             </label>
 
             <DurationDropdown
-  duration={duration}
-  durations={durations}
-  onChange={(value) => {
-    setDuration(value);
-    setPage(1);
-  }}
-/>
+              duration={duration}
+              durations={durations}
+              onChange={(value) => {
+                setDuration(value);
+                setPage(1);
+              }}
+            />
 
             <button type="button" className="crs-reset" onClick={resetFilters}>
               <RotateCcw size={15} />

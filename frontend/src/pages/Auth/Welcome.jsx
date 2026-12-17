@@ -1,4 +1,3 @@
-
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -47,29 +46,25 @@ const courses = [
   {
     icon: Code2,
     title: "Python Programming",
-    description:
-      "Learn Python programming from fundamentals to advanced concepts.",
+    description: "Learn Python programming from fundamentals to advanced concepts.",
     className: "python-card",
   },
   {
     icon: Monitor,
     title: "Web Development",
-    description:
-      "Create modern and responsive websites and web applications.",
+    description: "Create modern and responsive websites and web applications.",
     className: "web-card",
   },
   {
     icon: ChartNoAxesCombined,
     title: "Data Analytics",
-    description:
-      "Understand data and develop practical analytical skills.",
+    description: "Understand data and develop practical analytical skills.",
     className: "analytics-card",
   },
   {
     icon: BrainCircuit,
     title: "AI & Machine Learning",
-    description:
-      "Explore artificial intelligence and machine learning technologies.",
+    description: "Explore artificial intelligence and machine learning technologies.",
     className: "ai-card",
   },
 ];
@@ -77,10 +72,8 @@ const courses = [
 function Welcome() {
   return (
     <div className="welcome-page">
-
       {/* HERO SECTION */}
       <section className="welcome-hero">
-
         <div className="hero-left">
           <Link to="/" className="welcome-logo">
             <img src={logoImage} alt="Real Tech Institute" />
@@ -112,23 +105,21 @@ function Welcome() {
             className="hero-image"
           />
         </div>
-
       </section>
 
       {/* BENEFITS SECTION */}
       <section className="benefits-section">
-
         <div className="benefits-heading">
           <span className="section-label">WHY REAL-TECH?</span>
           <h2>More Than Just Training</h2>
         </div>
 
         <div className="benefits-list">
-          {benefits.map((item, index) => {
+          {benefits.map((item) => {
             const Icon = item.icon;
 
             return (
-              <div className="benefit-item" key={index}>
+              <div className="benefit-item" key={item.title}>
                 <div className="benefit-icon">
                   <Icon size={22} />
                 </div>
@@ -141,33 +132,28 @@ function Welcome() {
             );
           })}
         </div>
-
       </section>
 
       {/* COURSES SECTION */}
-      <section className="courses-section">
-
+      <section className="courses-section" id="courses">
         <div className="courses-heading">
           <div>
             <span className="section-label">OUR COURSES</span>
             <h2>Build In-Demand Skills</h2>
           </div>
 
-          <Link to="/courses" className="view-courses">
+          <Link to="/login" className="view-courses">
             View All Courses
             <ArrowRight size={16} />
           </Link>
         </div>
 
         <div className="courses-grid">
-          {courses.map((course, index) => {
+          {courses.map((course) => {
             const Icon = course.icon;
 
             return (
-              <article
-                className={`course-card ${course.className}`}
-                key={index}
-              >
+              <article className={`course-card ${course.className}`} key={course.title}>
                 <div className="course-icon">
                   <Icon size={23} />
                 </div>
@@ -177,7 +163,7 @@ function Welcome() {
                 <p>{course.description}</p>
 
                 <Link
-                  to="/courses"
+                  to="/login"
                   className="course-arrow"
                   aria-label={`Explore ${course.title}`}
                 >
@@ -187,33 +173,27 @@ function Welcome() {
             );
           })}
         </div>
-
       </section>
 
       {/* CAREER BANNER */}
       <section className="career-banner">
-
         <div className="career-icon">
           <GraduationCap size={38} />
         </div>
 
         <div className="career-content">
           <h2>Ready to Build Your Career?</h2>
-          <p>
-            Join Real Tech and take the first step towards your future.
-          </p>
+          <p>Join Real Tech and take the first step towards your future.</p>
         </div>
 
         <Link to="/login" className="welcome-button">
           Get Started
           <ArrowRight size={17} />
         </Link>
-
       </section>
 
       {/* FOOTER */}
       <footer className="welcome-footer">
-
         <div className="footer-logo">
           <img src={logoImage} alt="Real Tech" />
         </div>
@@ -242,16 +222,14 @@ function Welcome() {
         <div className="footer-links">
           <h4>Quick Links</h4>
           <Link to="/">Home</Link>
-          <Link to="/courses">Courses</Link>
+          <a href="#courses">Courses</a>
           <Link to="/login">Login</Link>
         </div>
 
         <div className="footer-copyright">
           © 2026 Real Tech Training and Placement Institute. All rights reserved.
         </div>
-
       </footer>
-
     </div>
   );
 }

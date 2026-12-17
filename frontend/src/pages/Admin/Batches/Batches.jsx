@@ -18,6 +18,12 @@ import {
   ChevronRight,
 } from "lucide-react";
 
+import {
+COURSE_BATCHES,
+seedBatches,
+useStoredList,
+} from "../../../services/adminData";
+
 import "./Batches.css";
 
 /* ---------------------------------------------------------
@@ -26,12 +32,13 @@ import "./Batches.css";
    The summary tiles are calculated from this list.
 --------------------------------------------------------- */
 
-const COURSES = ["BCA", "B.Tech", "B.Com", "MCA"];
+const COURSES = Object.keys(COURSE_BATCHES);
 
 const COURSE_COLORS = {
   BCA: "#ff6a00",
-  "B.Tech": "#1f7cf5",
-  "B.Com": "#12994a",
+ Btech: "#1f7cf5",
+ Bcs: "#12994a",
+ Bcom: "#8a3ffc",
   MCA: "#8a3ffc",
 };
 
