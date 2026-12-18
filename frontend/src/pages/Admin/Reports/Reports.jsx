@@ -8,6 +8,7 @@ import {
   Users,
 } from "lucide-react";
 
+import Dropdown from "../../../components/Common/Dropdown";
 import { Bar, BarChart, PageHeader, Tiles } from "../../../components/Common/PageKit";
 
 /* ---------------------------------------------------------
@@ -42,6 +43,15 @@ const COURSES = [
 const RANGES = [
   { key: 3, label: "Last 3 months" },
   { key: 6, label: "Last 6 months" },
+];
+
+const RANGE_OPTIONS = RANGES.map((r) => ({ value: r.key, label: r.label }));
+
+const SORT_OPTIONS = [
+  { value: "students", label: "Sort by students" },
+  { value: "attendance", label: "Sort by attendance" },
+  { value: "feePaid", label: "Sort by fees paid" },
+  { value: "assignments", label: "Sort by assignments" },
 ];
 
 const inr = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
@@ -106,14 +116,13 @@ function Reports() {
           title="Reports"
           text="Admissions, fee collection, attendance and assignment results at a glance."
         >
-          <select
-            className="pk-select"
-            aria-label="Report period"
+          <Dropdown
+            className="common-dropdown--header"
+            label="Report period"
             value={range}
-            onChange={(e) => setRange(Number(e.target.value))}
-          >
-            {RANGES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
-          </select>
+            options={RANGE_OPTIONS}
+            onChange={setRange}
+          />
           <button type="button" className="pk-btn" onClick={exportCsv}>
             <Download size={17} />
             Export CSV
@@ -157,17 +166,13 @@ function Reports() {
               <span className="pk-card-icon" aria-hidden="true"><ChartColumn size={19} /></span>
               <h2 id="rp-course">Course-wise report</h2>
             </div>
-            <select
-              className="pk-select"
-              aria-label="Sort courses by"
+            <Dropdown
+              className="common-dropdown--header"
+              label="Sort courses by"
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-            >
-              <option value="students">Sort by students</option>
-              <option value="attendance">Sort by attendance</option>
-              <option value="feePaid">Sort by fees paid</option>
-              <option value="assignments">Sort by assignments</option>
-            </select>
+              options={SORT_OPTIONS}
+              onChange={setSortBy}
+            />
           </div>
 
           <div className="pk-table-wrapper">

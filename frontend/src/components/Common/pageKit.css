@@ -472,24 +472,6 @@
   outline: none;
   font-size: 14px;
 }
-
-.pk-select {
-  flex: 0 0 170px;
-  width: 170px;
-  min-height: 40px;
-  padding: 8px 12px;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.pk-select:hover {
-  border-color: var(--brand);
-}
-
 .pk-reset {
   display: inline-flex;
   align-items: center;
@@ -1617,7 +1599,6 @@
   }
 
   .pk-search,
-  .pk-select,
   .pk-reset,
   .pk-tabs {
     flex: 1 1 100%;

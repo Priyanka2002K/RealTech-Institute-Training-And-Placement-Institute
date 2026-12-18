@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { Bell, Building2, Save, Settings as SettingsIcon, SlidersHorizontal } from "lucide-react";
 
+import Dropdown from "../../../components/Common/Dropdown";
 import { Notice, PageHeader } from "../../../components/Common/PageKit";
 
 /* ---------------------------------------------------------
    DATA
-   Replace this with your API response (fetch in useEffect).
+   Saved in localStorage so a refresh keeps the settings.
+   Replace loadSettings / storeSettings with API calls later.
 --------------------------------------------------------- */
+
+const STORAGE_KEY = "realtech_admin_settings";
 
 const initialSettings = {
   name: "Real Tech Training and Placement Institute",
@@ -26,6 +30,8 @@ const initialSettings = {
 
 const SECTIONS = ["Institute", "Rules", "Notifications"];
 
+const YEAR_OPTIONS = ["2025-26", "2026-27", "2027-28"].map((y) => ({ value: y, label: y }));
+
 const TOGGLES = [
   { key: "emailAlerts", title: "Email notifications", text: "Email students when a new announcement is published." },
   { key: "feeAlerts", title: "Fee reminders", text: "Remind students before an installment is due." },
@@ -36,23 +42,46 @@ const TOGGLES = [
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const loadSettings = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved && typeof saved === "object" && !Array.isArray(saved)) {
+      return { ...initialSettings, ...saved };
+    }
+  } catch {
+    /* use the defaults */
+  }
+  return initialSettings;
+};
+
+/* returns true when saved, false when the browser refused */
+const storeSettings = (value) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 /* ---------------------------------------------------------
    PAGE
 --------------------------------------------------------- */
 
 function Settings() {
-  const [saved, setSaved] = useState(initialSettings);
-  const [form, setForm] = useState(initialSettings);
+  const [saved, setSaved] = useState(loadSettings);
+  const [form, setForm] = useState(saved);
   const [section, setSection] = useState(SECTIONS[0]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(null);
 
   const changed = JSON.stringify(form) !== JSON.stringify(saved);
 
-  const change = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+  const setField = (name, value) => {
+    setForm((prev) => ({ ...prev, [name]: value }));
     setError("");
   };
+  const change = (e) => setField(e.target.name, e.target.value);
 
   const toggle = (key) => setForm((prev) => ({ ...prev, [key]: !prev[key] }));
 
@@ -76,7 +105,9 @@ function Settings() {
       lateFee: Number(form.lateFee),
       reminderDays: Number(form.reminderDays),
     };
-    // TODO: replace with your API call
+    if (!storeSettings(next)) {
+      return setError("Your settings could not be saved. Free up browser storage and try again.");
+    }
     setSaved(next);
     setForm(next);
     setNotice({ type: "success", text: "Your settings were saved." });
@@ -131,11 +162,12 @@ function Settings() {
                 <div className="pk-form-row">
                   <label>
                     Academic year
-                    <select name="academicYear" value={form.academicYear} onChange={change}>
-                      <option>2025-26</option>
-                      <option>2026-27</option>
-                      <option>2027-28</option>
-                    </select>
+                    <Dropdown
+                      label="Academic year"
+                      value={form.academicYear}
+                      options={YEAR_OPTIONS}
+                      onChange={(v) => setField("academicYear", v)}
+                    />
                   </label>
                   <label>
                     Address

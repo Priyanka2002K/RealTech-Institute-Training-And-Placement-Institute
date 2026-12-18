@@ -5,6 +5,7 @@ import {
   IndianRupee, Mail, Phone, Search, Send, Users,
 } from "lucide-react";
 
+import Dropdown from "../../../components/Common/Dropdown";
 import { Notice, PageHeader } from "../../../components/Common/PageKit";
 
 const SUPPORT_EMAIL = "info@realtechinstitute.com";
@@ -30,6 +31,7 @@ const GUIDES = [
 ];
 
 const CATEGORIES = ["General question", "Something is not working", "Feature request", "Billing"];
+const CATEGORY_OPTIONS = CATEGORIES.map((c) => ({ value: c, label: c }));
 const EMPTY_FORM = { category: CATEGORIES[0], subject: "", message: "" };
 
 function Help() {
@@ -45,11 +47,12 @@ function Help() {
     return FAQS.filter((f) => !q || f.q.toLowerCase().includes(q) || f.a.toLowerCase().includes(q));
   }, [search]);
 
-  const change = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+  const setField = (name, value) => {
+    setForm((prev) => ({ ...prev, [name]: value }));
     setError("");
     setNotice(null);
   };
+  const change = (e) => setField(e.target.name, e.target.value);
 
   const submit = (e) => {
     e.preventDefault();
@@ -175,9 +178,12 @@ function Help() {
               <form className="pk-form" onSubmit={submit} noValidate>
                 <label>
                   Topic
-                  <select name="category" value={form.category} onChange={change}>
-                    {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-                  </select>
+                  <Dropdown
+                    label="Topic"
+                    value={form.category}
+                    options={CATEGORY_OPTIONS}
+                    onChange={(v) => setField("category", v)}
+                  />
                 </label>
                 <label>
                   Subject
@@ -193,7 +199,11 @@ function Help() {
                   <button
                     type="button"
                     className="pk-btn pk-btn-outline"
-                    onClick={() => { setForm(EMPTY_FORM); setError(""); setNotice(null); }}
+                    onClick={() => {
+                      setForm(EMPTY_FORM);
+                      setError("");
+                      setNotice(null);
+                    }}
                   >
                     Clear
                   </button>

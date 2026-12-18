@@ -4,6 +4,7 @@ import {
   Pencil, Plus, Star, Sun, Trash2, Video,
 } from "lucide-react";
 
+import Dropdown from "../../../components/Common/Dropdown";
 import { Empty, Modal, Notice, PageHeader, Tiles } from "../../../components/Common/PageKit";
 import { dayOffset, useStoredList } from "../../../services/adminData";
 
@@ -24,6 +25,7 @@ const initialEvents = [
 ];
 
 const TYPES = ["Class", "Assignment", "Fee", "Holiday", "Event"];
+const TYPE_OPTIONS = TYPES.map((t) => ({ value: t, label: t }));
 const TYPE_ICONS = { Class: Video, Assignment: ClipboardList, Fee: IndianRupee, Holiday: Sun, Event: Star };
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -47,10 +49,11 @@ function EventForm({ event, initialDate, events, onSave, onClose }) {
   const [error, setError] = useState("");
   const isEdit = Boolean(event);
 
-  const change = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+  const setField = (name, value) => {
+    setForm((prev) => ({ ...prev, [name]: value }));
     setError("");
   };
+  const change = (e) => setField(e.target.name, e.target.value);
 
   const submit = (e) => {
     e.preventDefault();
@@ -85,9 +88,7 @@ function EventForm({ event, initialDate, events, onSave, onClose }) {
         </div>
         <label>
           Type
-          <select name="type" value={form.type} onChange={change}>
-            {TYPES.map((t) => <option key={t}>{t}</option>)}
-          </select>
+          <Dropdown label="Event type" value={form.type} options={TYPE_OPTIONS} onChange={(v) => setField("type", v)} />
         </label>
         {error && <p className="pk-form-error" role="alert">{error}</p>}
         <div className="pk-form-actions">

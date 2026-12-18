@@ -9,7 +9,6 @@ import {
   Eye,
   EyeOff,
   Layers,
-  Lock,
   LogOut,
   Mail,
   MapPin,
@@ -22,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 
-import { logout } from "../../../services/authService";
+import { logout, updateSession } from "../../../services/authService";
 import {
   fileToAvatar,
   removePhoto,
@@ -31,12 +30,15 @@ import {
 } from "../../../services/profileService";
 
 import "./Profile.css";
-import "./ProfilePhoto.css";
 
 /* ---------------------------------------------------------
    DATA
-   Replace these with your API response (fetch in useEffect).
+   Profile and preferences are saved in localStorage so a refresh
+   keeps them. Replace loadObj / saveObj with API calls later.
 --------------------------------------------------------- */
+
+const PROFILE_KEY = "realtech_admin_profile";
+const PREFS_KEY = "realtech_admin_prefs";
 
 const initialProfile = {
   name: "Admin",
@@ -62,6 +64,7 @@ const PREF_LIST = [
   { key: "weeklyReport", title: "Weekly summary report", text: "Receive a summary of students, fees and attendance every Monday." },
 ];
 
+/* Demo list until the backend can return real login sessions */
 const sessions = [
   { id: 1, device: "Chrome on Windows", place: "Pimpri, India", when: "Active now", current: true },
   { id: 2, device: "Safari on iPhone", place: "Pune, India", when: "Yesterday, 06:40 PM", current: false },
@@ -83,12 +86,36 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TABS = ["Profile", "Security", "Preferences"];
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
+const loadObj = (key, fallback) => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (saved && typeof saved === "object" && !Array.isArray(saved)) {
+      return { ...fallback, ...saved };
+    }
+  } catch {
+    /* use the defaults */
+  }
+  return fallback;
+};
+
+/* returns true when saved, false when the browser refused */
+const saveObj = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const formatDate = (iso) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
+  iso
+    ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      })
+    : "Not added";
 
 /* ---------------------------------------------------------
    SMALL COMPONENTS
@@ -97,12 +124,7 @@ const formatDate = (iso) =>
 /* The picture shown when no photo has been uploaded */
 function DefaultAvatar() {
   return (
-    <svg
-      className="prf-default-avatar"
-      viewBox="0 0 120 120"
-      role="img"
-      aria-label="Default profile picture"
-    >
+    <svg className="prf-default-avatar" viewBox="0 0 120 120" role="img" aria-label="Default profile picture">
       <rect width="120" height="120" fill="#f3e3d3" />
       <circle cx="60" cy="46" r="20" fill="#d9b99b" />
       <path d="M20 120c0-26 18-42 40-42s40 16 40 42Z" fill="#d9b99b" />
@@ -116,17 +138,8 @@ function PasswordField({ label, value, onChange, autoComplete }) {
     <label className="prf-field">
       {label}
       <span className="prf-password">
-        <input
-          type={show ? "text" : "password"}
-          value={value}
-          onChange={onChange}
-          autoComplete={autoComplete}
-        />
-        <button
-          type="button"
-          onClick={() => setShow((s) => !s)}
-          aria-label={show ? "Hide password" : "Show password"}
-        >
+        <input type={show ? "text" : "password"} value={value} onChange={onChange} autoComplete={autoComplete} />
+        <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"}>
           {show ? <EyeOff size={17} /> : <Eye size={17} />}
         </button>
       </span>
@@ -194,7 +207,15 @@ function ProfileTab({ profile, onSave }) {
       {error && <p className="prf-form-error" role="alert">{error}</p>}
 
       <div className="prf-form-actions">
-        <button type="button" className="prf-btn prf-btn-outline" disabled={!changed} onClick={() => { setForm(profile); setError(""); }}>
+        <button
+          type="button"
+          className="prf-btn prf-btn-outline"
+          disabled={!changed}
+          onClick={() => {
+            setForm(profile);
+            setError("");
+          }}
+        >
           Discard changes
         </button>
         <button type="submit" className="prf-btn" disabled={!changed}>
@@ -220,7 +241,7 @@ function SecurityTab({ onDone, onLogout }) {
     if (form.next.length < 8) return setError("The new password must be at least 8 characters.");
     if (form.next === form.current) return setError("The new password must be different from the current one.");
     if (form.next !== form.confirm) return setError("Passwords don’t match.");
-    // TODO: replace with your API call
+    // TODO: replace with your API call (the server must check the current password)
     setForm({ current: "", next: "", confirm: "" });
     onDone();
   };
@@ -295,8 +316,8 @@ function PreferencesTab({ prefs, onToggle }) {
 
 function Profile() {
   const navigate = useNavigate();
-  const [profile, setProfile] = useState(initialProfile);
-  const [prefs, setPrefs] = useState(initialPrefs);
+  const [profile, setProfile] = useState(() => loadObj(PROFILE_KEY, initialProfile));
+  const [prefs, setPrefs] = useState(() => loadObj(PREFS_KEY, initialPrefs));
   const [tab, setTab] = useState(TABS[0]);
   const [notice, setNotice] = useState(null);
   const fileRef = useRef(null);
@@ -318,11 +339,11 @@ function Profile() {
     }
     try {
       const dataUrl = await fileToAvatar(file);
-      if (savePhoto(dataUrl)) {
-        setNotice({ type: "success", text: "Profile picture updated." });
-      } else {
-        setNotice({ type: "error", text: "The picture could not be saved. Free up browser storage and try again." });
-      }
+      setNotice(
+        savePhoto(dataUrl)
+          ? { type: "success", text: "Profile picture updated." }
+          : { type: "error", text: "The picture could not be saved. Free up browser storage and try again." }
+      );
     } catch (err) {
       setNotice({ type: "error", text: err.message });
     }
@@ -334,12 +355,22 @@ function Profile() {
   };
 
   const saveProfile = (data) => {
+    if (!saveObj(PROFILE_KEY, data)) {
+      setNotice({ type: "error", text: "Your profile could not be saved. Free up browser storage and try again." });
+      return;
+    }
     setProfile(data);
+    updateSession({ name: data.name }); // the navbar shows this name
     setNotice({ type: "success", text: "Your profile was saved." });
   };
 
   const togglePref = (key) => {
-    setPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
+    const next = { ...prefs, [key]: !prefs[key] };
+    if (!saveObj(PREFS_KEY, next)) {
+      setNotice({ type: "error", text: "The preference could not be saved." });
+      return;
+    }
+    setPrefs(next);
     setNotice({ type: "success", text: "Preference saved." });
   };
 
@@ -424,16 +455,10 @@ function Profile() {
             </div>
           </aside>
 
-          <section className="prf-card prf-main" aria-label="Account settings">
+          <section className="prf-card prf-settings" aria-label="Account settings">
             <div className="prf-tabs" role="tablist" aria-label="Settings sections">
               {TABS.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === t}
-                  onClick={() => setTab(t)}
-                >
+                <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
                   {t}
                 </button>
               ))}
