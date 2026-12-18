@@ -1,8 +1,9 @@
-
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import "./Dropdown.css";
 
+/* options: [{ value, label }]
+   className: common-dropdown--filter | --header | --compact (or none = full width) */
 export default function Dropdown({
   label,
   value,
@@ -10,130 +11,94 @@ export default function Dropdown({
   onChange,
   className = "",
   disabled = false,
+  placeholder = "Select",
 }) {
   const id = useId();
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
-
   const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
 
-  const selectedIndex = Math.max(
-    0,
-    options.findIndex((option) => option.value === value)
-  );
+  const selectedIndex = Math.max(0, options.findIndex((o) => o.value === value));
+  const selectedOption = options.find((o) => o.value === value);
+  const [activeIndex, setActiveIndex] = useState(selectedIndex);
 
-  const selectedOption = options.find(
-    (option) => option.value === value
-  );
-
-  // Close dropdown when clicking outside
   useEffect(() => {
-    if (!open) return;
-
-    const handleOutsideClick = (event) => {
-      if (
-        rootRef.current &&
-        !rootRef.current.contains(event.target)
-      ) {
-        setOpen(false);
-      }
+    if (!open) return undefined;
+    const outside = (e) => {
+      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
     };
-
-    const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        buttonRef.current?.focus();
-      }
-    };
-
-    document.addEventListener("mousedown", handleOutsideClick);
-    document.addEventListener("touchstart", handleOutsideClick);
-    document.addEventListener("keydown", handleEscape);
-
+    document.addEventListener("mousedown", outside);
+    document.addEventListener("touchstart", outside);
     return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-      document.removeEventListener("touchstart", handleOutsideClick);
-      document.removeEventListener("keydown", handleEscape);
+      document.removeEventListener("mousedown", outside);
+      document.removeEventListener("touchstart", outside);
     };
   }, [open]);
 
   useEffect(() => {
-    if (!open) {
-      setActiveIndex(selectedIndex);
-    }
+    if (!open) setActiveIndex(selectedIndex);
   }, [open, selectedIndex]);
 
-  // Select option
-  const chooseOption = (option) => {
+  useEffect(() => {
+    if (open) {
+      document
+        .getElementById(`${id}-option-${activeIndex}`)
+        ?.scrollIntoView({ block: "nearest" });
+    }
+  }, [open, activeIndex, id]);
+
+  const openMenu = () => {
+    setActiveIndex(selectedIndex);
+    setOpen(true);
+  };
+
+  const choose = (option) => {
     onChange?.(option.value);
     setOpen(false);
     buttonRef.current?.focus();
   };
 
-  // Keyboard navigation
-  const handleKeyDown = (event) => {
+  const onKeyDown = (e) => {
     if (disabled || options.length === 0) return;
-
-    switch (event.key) {
+    switch (e.key) {
       case "ArrowDown":
-        event.preventDefault();
-
-        if (!open) {
-          setActiveIndex(selectedIndex);
-          setOpen(true);
-        } else {
-          setActiveIndex((index) =>
-            Math.min(index + 1, options.length - 1)
-          );
-        }
+        e.preventDefault();
+        if (!open) openMenu();
+        else setActiveIndex((i) => Math.min(i + 1, options.length - 1));
         break;
-
       case "ArrowUp":
-        event.preventDefault();
-
-        if (!open) {
-          setActiveIndex(selectedIndex);
-          setOpen(true);
-        } else {
-          setActiveIndex((index) =>
-            Math.max(index - 1, 0)
-          );
-        }
+        e.preventDefault();
+        if (!open) openMenu();
+        else setActiveIndex((i) => Math.max(i - 1, 0));
         break;
-
       case "Home":
         if (open) {
-          event.preventDefault();
+          e.preventDefault();
           setActiveIndex(0);
         }
         break;
-
       case "End":
         if (open) {
-          event.preventDefault();
+          e.preventDefault();
           setActiveIndex(options.length - 1);
         }
         break;
-
       case "Enter":
       case " ":
-        event.preventDefault();
-
+        e.preventDefault();
+        if (open) choose(options[activeIndex]);
+        else openMenu();
+        break;
+      case "Escape":
         if (open) {
-          if (options[activeIndex]) {
-            chooseOption(options[activeIndex]);
-          }
-        } else {
-          setActiveIndex(selectedIndex);
-          setOpen(true);
+          e.preventDefault();
+          e.stopPropagation(); // do not close a modal behind the dropdown
+          setOpen(false);
         }
         break;
-
       case "Tab":
         setOpen(false);
         break;
-
       default:
         break;
     }
@@ -143,6 +108,8 @@ export default function Dropdown({
     <div
       ref={rootRef}
       className={`common-dropdown ${className}`.trim()}
+      /* stops an enclosing <label> from re-clicking the button */
+      onClick={(e) => e.preventDefault()}
     >
       <button
         ref={buttonRef}
@@ -152,26 +119,22 @@ export default function Dropdown({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={`${id}-listbox`}
-        aria-activedescendant={
-          open ? `${id}-option-${activeIndex}` : undefined
-        }
+        aria-activedescendant={open ? `${id}-option-${activeIndex}` : undefined}
         disabled={disabled}
         onClick={() => {
-          if (!open) {
-            setActiveIndex(selectedIndex);
-          }
-          setOpen((current) => !current);
+          if (disabled) return;
+          if (open) setOpen(false);
+          else openMenu();
+          buttonRef.current?.focus();
         }}
-        onKeyDown={handleKeyDown}
+        onKeyDown={onKeyDown}
+        onKeyUp={(e) => e.key === " " && e.preventDefault()}
       >
-        <span className="common-dropdown__value">
-          {selectedOption?.label ?? value ?? "Select"}
+        <span className={`common-dropdown__value ${selectedOption ? "" : "is-placeholder"}`}>
+          {selectedOption?.label ?? placeholder}
         </span>
-
         <ChevronDown
-          className={`common-dropdown__chevron ${
-            open ? "is-open" : ""
-          }`}
+          className={`common-dropdown__chevron ${open ? "is-open" : ""}`}
           size={16}
           aria-hidden="true"
         />
@@ -186,29 +149,25 @@ export default function Dropdown({
         >
           {options.map((option, index) => {
             const selected = option.value === value;
-            const active = index === activeIndex;
-
             return (
               <li
-                key={option.value}
+                key={String(option.value)}
                 id={`${id}-option-${index}`}
                 role="option"
                 aria-selected={selected}
                 className={[
                   "common-dropdown__option",
-                  active ? "is-active" : "",
+                  index === activeIndex ? "is-active" : "",
                   selected ? "is-selected" : "",
                 ]
                   .filter(Boolean)
                   .join(" ")}
                 onMouseEnter={() => setActiveIndex(index)}
-                onClick={() => chooseOption(option)}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => choose(option)}
               >
                 <span>{option.label}</span>
-
-                {selected && (
-                  <Check size={16} aria-hidden="true" />
-                )}
+                {selected && <Check size={16} aria-hidden="true" />}
               </li>
             );
           })}
