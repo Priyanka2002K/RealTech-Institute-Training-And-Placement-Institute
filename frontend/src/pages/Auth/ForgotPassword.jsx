@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import "./ForgotPassword.css";
 
 import logo from "../../assets/logo.png";
-import heroImg from "../../assets/login-background.jpg";
+import heroImg from "../../assets/login-hero-background.jpg";
 
 const MailIcon = () => (
   <svg

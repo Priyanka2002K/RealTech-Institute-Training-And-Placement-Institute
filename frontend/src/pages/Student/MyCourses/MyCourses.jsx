@@ -18,9 +18,9 @@ import {
   Terminal,
   X,
 } from "lucide-react";
-import fullstackImage from "../../../assets/fullstack-course.png";
-import javaImage from "../../../assets/java-course.png";
-import pythonImage from "../../../assets/python-course.png";
+import fullstackImage from "../../../assets/fullstack-course.jpg";
+import javaImage from "../../../assets/java-course.jpg";
+import pythonImage from "../../../assets/python-course.jpg";
 import "./MyCourses.css";
 
 /* ---------------------------------------------------------

@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import "./Login.css";
 
 import logo from "../../assets/logo.png";
-import heroImg from "../../assets/lgoin-hero-backgroundd.png";
+import heroImg from "../../assets/login-hero-background.jpg";
 
 import {
   getSession,
