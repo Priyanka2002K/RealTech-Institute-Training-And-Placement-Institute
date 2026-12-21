@@ -1,11 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
   BookOpen,
-  Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleX,
@@ -21,9 +19,16 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { saveStudentCredential } from "../../../services/authService";
+
+import Dropdown from "../../../components/Common/Dropdown";
+import {
+  deleteStudentCredential,
+  saveStudentCredential,
+} from "../../../services/authService";
 import {
   COURSE_BATCHES,
+  courseFee,
+  feeRecordFor,
   isoDaysAgo,
   loadList,
   logActivity,
@@ -68,7 +73,7 @@ const COLUMNS = [
   { key: "actions", label: "Actions" },
 ];
 
-/* "|| ''" keeps old saved data (missing fields) from crashing the page */
+/* keeps old saved data (missing fields) from crashing the page */
 const text = (v) => String(v ?? "");
 
 const SORTERS = {
@@ -96,10 +101,10 @@ const toneFor = (id) =>
 const formatDate = (iso) =>
   iso
     ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    })
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
     : "Not added";
 
 const formatPhone = (digits) => `+91 ${digits}`;
@@ -143,7 +148,6 @@ const generateTemporaryPassword = () => {
     password.push(all[random[i] % all.length]);
   }
 
-  // Shuffle the password characters
   for (let i = password.length - 1; i > 0; i--) {
     const j = random[i % 12] % (i + 1);
     [password[i], password[j]] = [password[j], password[i]];
@@ -178,6 +182,21 @@ const EMPTY_FORM = {
   status: "Active",
 };
 
+const COURSE_OPTIONS = COURSES.map((c) => ({ value: c, label: c }));
+const STATUS_OPTIONS = [
+  { value: "Active", label: "Active" },
+  { value: "Inactive", label: "Inactive" },
+];
+
+/* fee records live in their own list, so keep them in step with students */
+const addFeeRecords = (students) => {
+  const ids = new Set(students.map((s) => s.id));
+  saveList("fees", [
+    ...students.map((s) => feeRecordFor(s)),
+    ...loadList("fees", seedFees).filter((r) => !ids.has(r.id)),
+  ]);
+};
+
 /* ---------------------------------------------------------
    SMALL COMPONENTS
 --------------------------------------------------------- */
@@ -188,99 +207,6 @@ function SortIcon({ active, dir }) {
     <ArrowUp size={13} aria-hidden="true" />
   ) : (
     <ArrowDown size={13} aria-hidden="true" />
-  );
-}
-
-/* Custom dropdown so the list follows the orange theme
-   (a native <select> list is drawn by the browser, in blue).
-   Same behaviour as the Attendance and Fees dropdowns. */
-function Dropdown({ label, value, options, onChange }) {
-  const id = useId();
-  const wrapRef = useRef(null);
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
-  const selected = options.find((o) => o.value === value) || options[0];
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const close = (e) => {
-      if (!wrapRef.current?.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
-
-  const openMenu = () => {
-    setActive(Math.max(0, options.findIndex((o) => o.value === value)));
-    setOpen(true);
-  };
-
-  const choose = (v) => {
-    onChange(v);
-    setOpen(false);
-  };
-
-  const onKeyDown = (e) => {
-    if (!open) {
-      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
-        e.preventDefault();
-        openMenu();
-      }
-      return;
-    }
-    if (e.key === "Escape") {
-      e.preventDefault();
-      setOpen(false);
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setActive((i) => Math.min(i + 1, options.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActive((i) => Math.max(i - 1, 0));
-    } else if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      choose(options[active].value);
-    } else if (e.key === "Tab") {
-      setOpen(false);
-    }
-  };
-
-  return (
-    <div className="st-dropdown" ref={wrapRef}>
-      <button
-        type="button"
-        className="st-dropdown-btn"
-        aria-label={label}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={`${id}-list`}
-        onClick={() => (open ? setOpen(false) : openMenu())}
-        onKeyDown={onKeyDown}
-      >
-        <span>{selected.label}</span>
-        <ChevronDown size={16} aria-hidden="true" />
-      </button>
-
-      {open && (
-        <ul className="st-dropdown-menu" id={`${id}-list`} role="listbox" aria-label={label}>
-          {options.map((o, i) => (
-            <li
-              key={o.value}
-              role="option"
-              aria-selected={o.value === value}
-              className={`st-dropdown-option ${i === active ? "is-active" : ""} ${o.value === value ? "is-selected" : ""
-                }`}
-              onMouseEnter={() => setActive(i)}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => choose(o.value)}
-            >
-              {o.label}
-              {o.value === value && <Check size={15} aria-hidden="true" />}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }
 
@@ -314,34 +240,10 @@ function SummaryTiles({ list }) {
   ).length;
 
   const tiles = [
-    {
-      Icon: Users,
-      title: "Total Students",
-      value: total,
-      note: `+${joinedThisMonth} this month`,
-      trend: true,
-    },
-    {
-      Icon: GraduationCap,
-      title: "Active Students",
-      value: active,
-      note: `${percentOf(active, total)} of total`,
-      tone: "green",
-    },
-    {
-      Icon: CircleX,
-      title: "Inactive Students",
-      value: inactive,
-      note: `${percentOf(inactive, total)} of total`,
-      tone: "red",
-    },
-    {
-      Icon: BookOpen,
-      title: "Courses",
-      value: courses,
-      note: "Courses with students",
-      tone: "purple",
-    },
+    { Icon: Users, title: "Total Students", value: total, note: `+${joinedThisMonth} this month`, trend: true },
+    { Icon: GraduationCap, title: "Active Students", value: active, note: `${percentOf(active, total)} of total`, tone: "green" },
+    { Icon: CircleX, title: "Inactive Students", value: inactive, note: `${percentOf(inactive, total)} of total`, tone: "red" },
+    { Icon: BookOpen, title: "Courses", value: courses, note: "Courses with students", tone: "purple" },
   ];
 
   return (
@@ -385,12 +287,7 @@ function Modal({ title, onClose, children, outsideClose = true }) {
       >
         <div className="st-modal-header">
           <h3>{title}</h3>
-          <button
-            type="button"
-            className="st-modal-close"
-            onClick={onClose}
-            aria-label="Close"
-          >
+          <button type="button" className="st-modal-close" onClick={onClose} aria-label="Close">
             <X size={20} />
           </button>
         </div>
@@ -425,28 +322,28 @@ function StudentDetails({ item, onClose }) {
 function StudentForm({ initial, list, onSave, onClose }) {
   const isEdit = Boolean(initial);
 
-const [form, setForm] = useState(() =>
-  initial
-    ? initial
-    : {
-        ...EMPTY_FORM,
-        userId: nextStudentId(list),
-        temporaryPassword: generateTemporaryPassword(),
-      }
-);
+  const [form, setForm] = useState(() =>
+    initial
+      ? initial
+      : {
+          ...EMPTY_FORM,
+          userId: nextStudentId(list),
+          temporaryPassword: generateTemporaryPassword(),
+        }
+  );
+  const [showPassword, setShowPassword] = useState(true);
+  const [error, setError] = useState("");
 
-const [showPassword, setShowPassword] = useState(true);
-const [error, setError] = useState("");
-  const change = (e) => {
-    const { name, value } = e.target;
+  const setField = (name, value) => {
     setError("");
     /* picking a course also picks that course's first batch */
     if (name === "course") {
-      setForm({ ...form, course: value, batch: COURSE_BATCHES[value][0] });
+      setForm((prev) => ({ ...prev, course: value, batch: COURSE_BATCHES[value][0] }));
       return;
     }
-    setForm({ ...form, [name]: value });
+    setForm((prev) => ({ ...prev, [name]: value }));
   };
+  const change = (e) => setField(e.target.name, e.target.value);
 
   const submit = (e) => {
     e.preventDefault();
@@ -462,6 +359,8 @@ const [error, setError] = useState("");
       phone: normalizePhone(form.phone),
     });
   };
+
+  const batchOptions = (COURSE_BATCHES[form.course] || []).map((b) => ({ value: b, label: b }));
 
   return (
     <Modal title={isEdit ? "Edit student" : "Add student"} onClose={onClose} outsideClose={false}>
@@ -481,19 +380,11 @@ const [error, setError] = useState("");
         <div className="st-form-row">
           <label>
             Course
-            <select name="course" value={form.course} onChange={change}>
-              {COURSES.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+            <Dropdown label="Course" value={form.course} options={COURSE_OPTIONS} onChange={(v) => setField("course", v)} />
           </label>
           <label>
             Batch
-            <select name="batch" value={form.batch} onChange={change}>
-              {COURSE_BATCHES[form.course].map((b) => (
-                <option key={b} value={b}>{b}</option>
-              ))}
-            </select>
+            <Dropdown label="Batch" value={form.batch} options={batchOptions} onChange={(v) => setField("batch", v)} />
           </label>
         </div>
         <div className="st-form-row">
@@ -503,63 +394,55 @@ const [error, setError] = useState("");
           </label>
           <label>
             Status
-            <select name="status" value={form.status} onChange={change}>
-              <option>Active</option>
-              <option>Inactive</option>
-            </select>
+            <Dropdown label="Status" value={form.status} options={STATUS_OPTIONS} onChange={(v) => setField("status", v)} />
           </label>
         </div>
 
         {!isEdit && (
-  <div className="st-account-section">
-    <div className="st-account-heading">
-      <h4>Login Account Details</h4>
-      <p>Credentials generated for the student's first login.</p>
-    </div>
+          <div className="st-account-section">
+            <div className="st-account-heading">
+              <h4>Login Account Details</h4>
+              <p>Credentials generated for the student's first login.</p>
+            </div>
 
-    <div className="st-form-row">
-      <label>
-        Student User ID
-        <input value={form.userId} readOnly />
-      </label>
+            <div className="st-form-row">
+              <label>
+                Student User ID
+                <input value={form.userId} readOnly />
+              </label>
 
-      <label>
-        Temporary Password
-        <div className="st-password-field">
-          <input
-            type={showPassword ? "text" : "password"}
-            value={form.temporaryPassword}
-            readOnly
-          />
+              <label>
+                Temporary Password
+                <div className="st-password-field">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    value={form.temporaryPassword}
+                    readOnly
+                  />
+                  <button
+                    type="button"
+                    className="st-password-generate"
+                    onClick={() =>
+                      setForm((prev) => ({ ...prev, temporaryPassword: generateTemporaryPassword() }))
+                    }
+                  >
+                    <RotateCcw size={15} />
+                    Generate
+                  </button>
+                </div>
+              </label>
+            </div>
 
-          <button
-            type="button"
-            className="st-password-generate"
-            onClick={() =>
-              setForm((prev) => ({
-                ...prev,
-                temporaryPassword: generateTemporaryPassword(),
-              }))
-            }
-          >
-            <RotateCcw size={15} />
-            Generate
-          </button>
-        </div>
-      </label>
-    </div>
-
-    <label className="st-password-visibility">
-      <input
-        type="checkbox"
-        checked={showPassword}
-        onChange={(e) => setShowPassword(e.target.checked)}
-      />
-      Show temporary password
-    </label>
-  </div>
-)}
-
+            <label className="st-password-visibility">
+              <input
+                type="checkbox"
+                checked={showPassword}
+                onChange={(e) => setShowPassword(e.target.checked)}
+              />
+              Show temporary password
+            </label>
+          </div>
+        )}
 
         {error && <p className="st-form-error" role="alert">{error}</p>}
 
@@ -668,80 +551,60 @@ function Students() {
     setPage(1);
   };
 
+  const saveStudent = (data) => {
+    /* EDIT EXISTING STUDENT */
+    if (editing && editing !== "new") {
+      setStudents((prev) => prev.map((s) => (s.id === editing.id ? { ...s, ...data } : s)));
 
-const saveStudent = (data) => {
-  // EDIT EXISTING STUDENT
-  if (editing && editing !== "new") {
-    setStudents((prev) =>
-      prev.map((s) =>
-        s.id === editing.id ? { ...s, ...data } : s
-      )
-    );
+      /* keep the fee record in step (the total changes only if the course changed) */
+      saveList(
+        "fees",
+        loadList("fees", seedFees).map((r) =>
+          r.id === editing.id
+            ? {
+                ...r,
+                student: data.name,
+                course: data.course,
+                batch: data.batch,
+                total: r.course === data.course ? r.total : courseFee(data.course),
+              }
+            : r
+        )
+      );
 
-    setNotice({
-      type: "success",
-      text: `${data.name} was updated.`,
-    });
+      setNotice({ type: "success", text: `${data.name} was updated.` });
+      setEditing(null);
+      return;
+    }
 
-    setEditing(null);
-    return;
-  }
+    /* CREATE NEW STUDENT */
+    const { userId, temporaryPassword, ...studentData } = data;
+    const newStudent = { ...studentData, id: userId, mustChangePassword: true };
 
-  // CREATE NEW STUDENT
-  const {
-    userId,
-    temporaryPassword,
-    ...studentData
-  } = data;
-
-  const newStudent = {
-    ...studentData,
-    id: userId,
-    mustChangePassword: true,
+    try {
+      saveStudentCredential(newStudent, temporaryPassword);
+      setStudents((prev) => [newStudent, ...prev]);
+      addFeeRecords([newStudent]);
+      logActivity({
+        type: "student",
+        title: "New student added",
+        sub: `${studentData.name} – ${studentData.batch}`,
+      });
+      resetFilters();
+      setNotice({
+        type: "success",
+        text: `${studentData.name} added successfully. User ID: ${userId}. Temporary Password: ${temporaryPassword}`,
+      });
+      setEditing(null);
+    } catch (err) {
+      setNotice({ type: "error", text: err.message || "Unable to create student account." });
+    }
   };
-
-  try {
-    // STEP 1: Save student login credentials
-    saveStudentCredential(newStudent, temporaryPassword);
-
-    // STEP 2: Save student profile
-    setStudents((prev) => [newStudent, ...prev]);
-
-    // STEP 3: Record admin activity
-    logActivity({
-      type: "student",
-      title: "New student added",
-      sub: `${studentData.name} – ${studentData.batch}`,
-    });
-
-    // STEP 4: Reset filters
-    resetFilters();
-
-    // STEP 5: Show generated credentials
-    setNotice({
-      type: "success",
-      text: `${studentData.name} added successfully. User ID: ${userId}. Temporary Password: ${temporaryPassword}`,
-    });
-
-    setEditing(null);
-
-  } catch (error) {
-    console.error("Student account creation failed:", error);
-
-    setNotice({
-      type: "error",
-      text: error.message || "Unable to create student account.",
-    });
-  }
-};
-
 
   const toggleStatus = (id) => {
     setStudents((prev) =>
       prev.map((s) =>
-        s.id === id
-          ? { ...s, status: s.status === "Active" ? "Inactive" : "Active" }
-          : s
+        s.id === id ? { ...s, status: s.status === "Active" ? "Inactive" : "Active" } : s
       )
     );
     setMenu(null);
@@ -751,16 +614,14 @@ const saveStudent = (data) => {
     setMenu(null);
     if (
       window.confirm(
-        `Delete ${item.name}? Their fee record will be removed too. This cannot be undone.`
+        `Delete ${item.name}? Their login and fee record will be removed too. This cannot be undone.`
       )
     ) {
       setStudents((prev) => prev.filter((s) => s.id !== item.id));
-      /* remove the matching fee record, otherwise a new student that
-         gets the same ID would inherit this student's payments */
-      saveList(
-        "fees",
-        loadList("fees", seedFees).filter((r) => r.id !== item.id)
-      );
+      /* remove the fee record and login, otherwise a new student that
+         gets the same ID would inherit them */
+      saveList("fees", loadList("fees", seedFees).filter((r) => r.id !== item.id));
+      deleteStudentCredential(item.id);
       logActivity({ type: "student", title: "Student removed", sub: `${item.name} – ${item.batch}` });
       setNotice({ type: "success", text: `${item.name} was deleted.` });
     }
@@ -785,8 +646,7 @@ const saveStudent = (data) => {
   };
 
   /* CSV columns: name, email, phone, course, batch, joining date, status
-     A row is skipped when the course or batch is not one of the known
-     ones (it used to fall back silently to the first course). */
+     A row is skipped when the course or batch is not a known one. */
   const handleImport = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -849,6 +709,7 @@ const saveStudent = (data) => {
 
     if (added.length) {
       setStudents(working);
+      addFeeRecords(added);
       logActivity({
         type: "student",
         title: "Students imported",
@@ -859,32 +720,25 @@ const saveStudent = (data) => {
     setNotice({
       type: added.length ? "success" : "error",
       text: added.length
-? `Imported ${added.length} ${added.length === 1 ? "student" : "students"}${skipped ? `. Skipped ${skipped} rows (invalid, duplicate, or unknown course or batch)` : ""}.`
-: "No students were imported. Check the file format, course and batch names, and try again.",    });
+        ? `Imported ${added.length} ${added.length === 1 ? "student" : "students"}${skipped ? `. Skipped ${skipped} rows (invalid, duplicate, or unknown course or batch)` : ""}.`
+        : "No students were imported. Check the file format, course and batch names, and try again.",
+    });
   };
 
   const menuStudent = menu ? students.find((s) => s.id === menu.id) : null;
   const showingFrom = visible.length === 0 ? 0 : start + 1;
   const showingTo = Math.min(start + PAGE_SIZE, visible.length);
 
-  const courseOptions = [
-    { value: "All", label: "All Courses" },
-    ...COURSES.map((c) => ({ value: c, label: c })),
-  ];
+  const courseOptions = [{ value: "All", label: "All Courses" }, ...COURSE_OPTIONS];
   const batchOptions = [
     { value: "All", label: "All Batches" },
     ...(course === "All" ? ALL_BATCHES : COURSE_BATCHES[course]).map((b) => ({ value: b, label: b })),
   ];
-  const statusOptions = [
-    { value: "All", label: "All Status" },
-    { value: "Active", label: "Active" },
-    { value: "Inactive", label: "Inactive" },
-  ];
+  const statusOptions = [{ value: "All", label: "All Status" }, ...STATUS_OPTIONS];
 
   return (
     <div className="students-page">
       <div className="students-container">
-        {/* Header */}
         <header className="st-page-header">
           <div className="st-title-row">
             <span className="st-title-icon" aria-hidden="true">
@@ -910,30 +764,19 @@ const saveStudent = (data) => {
               <Plus size={18} />
               Add Student
             </button>
-            <input
-              ref={importRef}
-              type="file"
-              accept=".csv,text/csv"
-              hidden
-              onChange={handleImport}
-            />
+            <input ref={importRef} type="file" accept=".csv,text/csv" hidden onChange={handleImport} />
           </div>
         </header>
 
         {notice && (
           <div className={`st-notice st-notice-${notice.type}`} role="status">
             <span>{notice.text}</span>
-            <button
-              type="button"
-              onClick={() => setNotice(null)}
-              aria-label="Dismiss message"
-            >
+            <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss message">
               <X size={16} />
             </button>
           </div>
         )}
 
-        {/* Search and filters */}
         <section className="st-toolbar" aria-label="Search and filters">
           <label className="st-search">
             <Search size={17} />
@@ -947,6 +790,7 @@ const saveStudent = (data) => {
           </label>
 
           <Dropdown
+            className="common-dropdown--filter"
             label="Filter by course"
             value={course}
             options={courseOptions}
@@ -958,6 +802,7 @@ const saveStudent = (data) => {
           />
 
           <Dropdown
+            className="common-dropdown--filter"
             label="Filter by batch"
             value={batch}
             options={batchOptions}
@@ -968,6 +813,7 @@ const saveStudent = (data) => {
           />
 
           <Dropdown
+            className="common-dropdown--filter"
             label="Filter by status"
             value={status}
             options={statusOptions}
@@ -985,7 +831,6 @@ const saveStudent = (data) => {
 
         <SummaryTiles list={students} />
 
-        {/* Table */}
         <section className="st-card" aria-label="All students">
           <div className="st-table-wrapper">
             <table className="st-table">
@@ -994,11 +839,7 @@ const saveStudent = (data) => {
                   {COLUMNS.map((col) => (
                     <th key={col.key} scope="col" aria-sort={ariaSort(col)}>
                       {col.sortable ? (
-                        <button
-                          type="button"
-                          className="st-sort"
-                          onClick={() => toggleSort(col.key)}
-                        >
+                        <button type="button" className="st-sort" onClick={() => toggleSort(col.key)}>
                           {col.label}
                           <SortIcon active={sort.key === col.key} dir={sort.dir} />
                         </button>
@@ -1023,45 +864,23 @@ const saveStudent = (data) => {
 
                 {rows.map((s) => (
                   <tr key={s.id}>
-                    <td data-label="Student ID">
-                      <span className="st-id">{s.id}</span>
-                    </td>
-                    <td data-label="Profile">
-                      <Avatar student={s} />
-                    </td>
-                    <td data-label="Name">
-                      <span className="st-name">{s.name}</span>
-                    </td>
+                    <td data-label="Student ID"><span className="st-id">{s.id}</span></td>
+                    <td data-label="Profile"><Avatar student={s} /></td>
+                    <td data-label="Name"><span className="st-name">{s.name}</span></td>
                     <td data-label="Email">
-                      <a className="st-email" href={`mailto:${s.email}`}>
-                        {s.email}
-                      </a>
+                      <a className="st-email" href={`mailto:${s.email}`}>{s.email}</a>
                     </td>
                     <td data-label="Phone">{formatPhone(s.phone)}</td>
                     <td data-label="Course">{s.course}</td>
                     <td data-label="Batch">{s.batch}</td>
                     <td data-label="Joining Date">{formatDate(s.joiningDate)}</td>
-                    <td data-label="Status">
-                      <StatusBadge status={s.status} />
-                    </td>
+                    <td data-label="Status"><StatusBadge status={s.status} /></td>
                     <td data-label="Actions">
                       <div className="st-actions">
-                        <button
-                          type="button"
-                          className="st-icon-btn"
-                          aria-label={`View ${s.name}`}
-                          title="View"
-                          onClick={() => setViewing(s)}
-                        >
+                        <button type="button" className="st-icon-btn" aria-label={`View ${s.name}`} title="View" onClick={() => setViewing(s)}>
                           <Eye size={17} />
                         </button>
-                        <button
-                          type="button"
-                          className="st-icon-btn"
-                          aria-label={`Edit ${s.name}`}
-                          title="Edit"
-                          onClick={() => setEditing(s)}
-                        >
+                        <button type="button" className="st-icon-btn" aria-label={`Edit ${s.name}`} title="Edit" onClick={() => setEditing(s)}>
                           <Pencil size={16} />
                         </button>
                         <button
@@ -1084,19 +903,13 @@ const saveStudent = (data) => {
           </div>
         </section>
 
-        {/* Footer */}
         <div className="st-footer">
           <p aria-live="polite">
             Showing {showingFrom} to {showingTo} of {visible.length} students
           </p>
 
           <div className="st-pagination">
-            <button
-              type="button"
-              aria-label="Previous page"
-              disabled={safePage === 1}
-              onClick={() => setPage(safePage - 1)}
-            >
+            <button type="button" aria-label="Previous page" disabled={safePage === 1} onClick={() => setPage(safePage - 1)}>
               <ChevronLeft size={18} />
             </button>
 
@@ -1112,12 +925,7 @@ const saveStudent = (data) => {
               </button>
             ))}
 
-            <button
-              type="button"
-              aria-label="Next page"
-              disabled={safePage === totalPages}
-              onClick={() => setPage(safePage + 1)}
-            >
+            <button type="button" aria-label="Next page" disabled={safePage === totalPages} onClick={() => setPage(safePage + 1)}>
               <ChevronRight size={18} />
             </button>
           </div>
@@ -1125,21 +933,11 @@ const saveStudent = (data) => {
       </div>
 
       {menuStudent && (
-        <div
-          className="st-menu"
-          role="menu"
-          style={menu.style}
-          onClick={(e) => e.stopPropagation()}
-        >
+        <div className="st-menu" role="menu" style={menu.style} onClick={(e) => e.stopPropagation()}>
           <button type="button" role="menuitem" onClick={() => toggleStatus(menuStudent.id)}>
             {menuStudent.status === "Active" ? "Mark as inactive" : "Mark as active"}
           </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="st-menu-danger"
-            onClick={() => deleteStudent(menuStudent)}
-          >
+          <button type="button" role="menuitem" className="st-menu-danger" onClick={() => deleteStudent(menuStudent)}>
             Delete student
           </button>
         </div>

@@ -227,23 +227,6 @@
   font-size: 14px;
 }
 
-.st-select {
-  flex: 0 0 160px;
-  width: 160px;
-  min-height: 40px;
-  padding: 8px 12px;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.st-select:hover {
-  border-color: var(--brand);
-}
-
 .st-reset {
   display: inline-flex;
   align-items: center;

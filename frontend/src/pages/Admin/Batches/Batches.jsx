@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 
+import Dropdown from "../../../components/Common/Dropdown";
 import {
   COURSE_BATCHES,
   COURSE_COLORS,
@@ -32,8 +33,7 @@ import "./Batches.css";
    DATA
    Batches come from the shared data layer
    (services/adminData.js), so they survive a refresh and the
-   dashboard can read them. The summary tiles are calculated
-   from this list.
+   dashboard can read them.
 --------------------------------------------------------- */
 
 const COURSES = Object.keys(COURSE_BATCHES);
@@ -71,6 +71,12 @@ const EMPTY_FORM = {
   status: "Active",
 };
 
+const COURSE_OPTIONS = COURSES.map((c) => ({ value: c, label: c }));
+const STATUS_OPTIONS = [
+  { value: "Active", label: "Active" },
+  { value: "Inactive", label: "Inactive" },
+];
+
 /* ---------------------------------------------------------
    SMALL COMPONENTS
 --------------------------------------------------------- */
@@ -85,11 +91,7 @@ function SortIcon({ active, dir }) {
 }
 
 function StatusBadge({ status }) {
-  return (
-    <span className={`bt-status bt-status-${status.toLowerCase()}`}>
-      {status}
-    </span>
-  );
+  return <span className={`bt-status bt-status-${status.toLowerCase()}`}>{status}</span>;
 }
 
 function SummaryTiles({ list }) {
@@ -141,12 +143,7 @@ function Modal({ title, onClose, children }) {
       >
         <div className="bt-modal-header">
           <h3>{title}</h3>
-          <button
-            type="button"
-            className="bt-modal-close"
-            onClick={onClose}
-            aria-label="Close"
-          >
+          <button type="button" className="bt-modal-close" onClick={onClose} aria-label="Close">
             <X size={20} />
           </button>
         </div>
@@ -176,10 +173,11 @@ function BatchForm({ initial, list, onSave, onClose }) {
   const [form, setForm] = useState(initial || EMPTY_FORM);
   const [error, setError] = useState("");
 
-  const change = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+  const setField = (name, value) => {
+    setForm((prev) => ({ ...prev, [name]: value }));
     setError("");
   };
+  const change = (e) => setField(e.target.name, e.target.value);
 
   const submit = (e) => {
     e.preventDefault();
@@ -188,9 +186,7 @@ function BatchForm({ initial, list, onSave, onClose }) {
       return;
     }
     const clash = list.some(
-      (b) =>
-        b.id !== initial?.id &&
-        b.code.toLowerCase() === form.code.trim().toLowerCase()
+      (b) => b.id !== initial?.id && b.code.toLowerCase() === form.code.trim().toLowerCase()
     );
     if (clash) {
       setError("Another batch already uses this code.");
@@ -219,22 +215,7 @@ function BatchForm({ initial, list, onSave, onClose }) {
         </label>
         <label>
           Course
-         <BtDropdown
-  ariaLabel="Select course"
-  value={form.course}
-  options={COURSES.map((c) => ({
-    value: c,
-    label: c,
-  }))}
-  onChange={(value) =>
-    change({
-      target: {
-        name: "course",
-        value,
-      },
-    })
-  }
-/>
+          <Dropdown label="Course" value={form.course} options={COURSE_OPTIONS} onChange={(v) => setField("course", v)} />
         </label>
         <label>
           Students
@@ -250,33 +231,14 @@ function BatchForm({ initial, list, onSave, onClose }) {
         </label>
         <label>
           Status
-         <BtDropdown
-  ariaLabel="Select status"
-  value={form.status}
-  options={[
-    { value: "Active", label: "Active" },
-    { value: "Inactive", label: "Inactive" },
-  ]}
-  onChange={(value) =>
-    change({
-      target: {
-        name: "status",
-        value,
-      },
-    })
-  }
-/>
+          <Dropdown label="Status" value={form.status} options={STATUS_OPTIONS} onChange={(v) => setField("status", v)} />
         </label>
 
         {error && <p className="bt-form-error" role="alert">{error}</p>}
 
         <div className="bt-form-actions">
-          <button type="button" className="bt-btn bt-btn-outline" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="bt-btn">
-            {isEdit ? "Save changes" : "Create batch"}
-          </button>
+          <button type="button" className="bt-btn bt-btn-outline" onClick={onClose}>Cancel</button>
+          <button type="submit" className="bt-btn">{isEdit ? "Save changes" : "Create batch"}</button>
         </div>
       </form>
     </Modal>
@@ -286,46 +248,7 @@ function BatchForm({ initial, list, onSave, onClose }) {
 /* ---------------------------------------------------------
    PAGE
 --------------------------------------------------------- */
-function BtDropdown({ value, options, onChange, ariaLabel }) {
-  const [open, setOpen] = useState(false);
 
-  return (
-    <div className="bt-dropdown">
-      <button
-        type="button"
-        className="bt-select bt-dropdown-trigger"
-        aria-label={ariaLabel}
-        aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        <span>{options.find((o) => o.value === value)?.label ?? value}</span>
-        <span>⌄</span>
-      </button>
-
-      {open && (
-        <div className="bt-dropdown-menu" role="listbox">
-          {options.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="option"
-              aria-selected={value === option.value}
-              className={`bt-dropdown-option ${
-                value === option.value ? "selected" : ""
-              }`}
-              onClick={() => {
-                onChange(option.value);
-                setOpen(false);
-              }}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 function Batches() {
   const [batches, setBatches] = useStoredList("batches", seedBatches);
   const [search, setSearch] = useState("");
@@ -418,9 +341,7 @@ function Batches() {
   const toggleStatus = (id) => {
     setBatches((prev) =>
       prev.map((b) =>
-        b.id === id
-          ? { ...b, status: b.status === "Active" ? "Inactive" : "Active" }
-          : b
+        b.id === id ? { ...b, status: b.status === "Active" ? "Inactive" : "Active" } : b
       )
     );
     setMenu(null);
@@ -466,7 +387,6 @@ function Batches() {
   return (
     <div className="batches-page">
       <div className="batches-container">
-        {/* Header */}
         <header className="bt-page-header">
           <div className="bt-title-row">
             <span className="bt-title-icon" aria-hidden="true">
@@ -495,7 +415,6 @@ function Batches() {
 
         <SummaryTiles list={batches} />
 
-        {/* Table card */}
         <section className="bt-card" aria-label="All batches">
           <div className="bt-toolbar">
             <label className="bt-search">
@@ -511,32 +430,28 @@ function Batches() {
                 }}
               />
             </label>
-<BtDropdown
-  ariaLabel="Filter by course"
-  value={course}
-  options={[
-    { value: "All", label: "All courses" },
-    ...COURSES.map((c) => ({ value: c, label: c })),
-  ]}
-  onChange={(value) => {
-    setCourse(value);
-    setPage(1);
-  }}
-/>
 
-            <BtDropdown
-  ariaLabel="Filter by status"
-  value={status}
-  options={[
-    { value: "All", label: "All status" },
-    { value: "Active", label: "Active" },
-    { value: "Inactive", label: "Inactive" },
-  ]}
-  onChange={(value) => {
-    setStatus(value);
-    setPage(1);
-  }}
-/>
+            <Dropdown
+              className="common-dropdown--filter"
+              label="Filter by course"
+              value={course}
+              options={[{ value: "All", label: "All courses" }, ...COURSE_OPTIONS]}
+              onChange={(v) => {
+                setCourse(v);
+                setPage(1);
+              }}
+            />
+
+            <Dropdown
+              className="common-dropdown--filter"
+              label="Filter by status"
+              value={status}
+              options={[{ value: "All", label: "All status" }, ...STATUS_OPTIONS]}
+              onChange={(v) => {
+                setStatus(v);
+                setPage(1);
+              }}
+            />
 
             <button type="button" className="bt-reset" onClick={resetFilters}>
               <RotateCcw size={15} />
@@ -551,11 +466,7 @@ function Batches() {
                   {COLUMNS.map((col) => (
                     <th key={col.key} scope="col" aria-sort={ariaSort(col)}>
                       {col.sortable ? (
-                        <button
-                          type="button"
-                          className="bt-sort"
-                          onClick={() => toggleSort(col.key)}
-                        >
+                        <button type="button" className="bt-sort" onClick={() => toggleSort(col.key)}>
                           {col.label}
                           <SortIcon active={sort.key === col.key} dir={sort.dir} />
                         </button>
@@ -585,9 +496,7 @@ function Batches() {
                         </div>
                       </div>
                     </td>
-                    <td data-label="Course">
-                      <span className="bt-course">{b.course}</span>
-                    </td>
+                    <td data-label="Course"><span className="bt-course">{b.course}</span></td>
                     <td data-label="Students">
                       <span className="bt-main">{b.students}</span>
                       <span className="bt-sub">students</span>
@@ -596,27 +505,13 @@ function Batches() {
                       <span className="bt-main bt-main-light">{b.timing}</span>
                       <span className="bt-sub">{b.days}</span>
                     </td>
-                    <td data-label="Status">
-                      <StatusBadge status={b.status} />
-                    </td>
+                    <td data-label="Status"><StatusBadge status={b.status} /></td>
                     <td data-label="Actions">
                       <div className="bt-actions">
-                        <button
-                          type="button"
-                          className="bt-icon-btn"
-                          aria-label={`View ${b.name}`}
-                          title="View"
-                          onClick={() => setViewing(b)}
-                        >
+                        <button type="button" className="bt-icon-btn" aria-label={`View ${b.name}`} title="View" onClick={() => setViewing(b)}>
                           <Eye size={18} />
                         </button>
-                        <button
-                          type="button"
-                          className="bt-icon-btn"
-                          aria-label={`Edit ${b.name}`}
-                          title="Edit"
-                          onClick={() => setEditing(b)}
-                        >
+                        <button type="button" className="bt-icon-btn" aria-label={`Edit ${b.name}`} title="Edit" onClick={() => setEditing(b)}>
                           <Pencil size={17} />
                         </button>
                         <button
@@ -639,19 +534,11 @@ function Batches() {
           </div>
         </section>
 
-        {/* Footer */}
         <div className="bt-footer">
-          <p aria-live="polite">
-            Showing {showingFrom} to {showingTo} of {visible.length} batches
-          </p>
+          <p aria-live="polite">Showing {showingFrom} to {showingTo} of {visible.length} batches</p>
 
           <div className="bt-pagination">
-            <button
-              type="button"
-              aria-label="Previous page"
-              disabled={safePage === 1}
-              onClick={() => setPage(safePage - 1)}
-            >
+            <button type="button" aria-label="Previous page" disabled={safePage === 1} onClick={() => setPage(safePage - 1)}>
               <ChevronLeft size={18} />
             </button>
 
@@ -667,12 +554,7 @@ function Batches() {
               </button>
             ))}
 
-            <button
-              type="button"
-              aria-label="Next page"
-              disabled={safePage === totalPages}
-              onClick={() => setPage(safePage + 1)}
-            >
+            <button type="button" aria-label="Next page" disabled={safePage === totalPages} onClick={() => setPage(safePage + 1)}>
               <ChevronRight size={18} />
             </button>
           </div>
@@ -680,21 +562,11 @@ function Batches() {
       </div>
 
       {menuBatch && (
-        <div
-          className="bt-menu"
-          role="menu"
-          style={menu.style}
-          onClick={(e) => e.stopPropagation()}
-        >
+        <div className="bt-menu" role="menu" style={menu.style} onClick={(e) => e.stopPropagation()}>
           <button type="button" role="menuitem" onClick={() => toggleStatus(menuBatch.id)}>
             {menuBatch.status === "Active" ? "Mark as inactive" : "Mark as active"}
           </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="bt-menu-danger"
-            onClick={() => deleteBatch(menuBatch)}
-          >
+          <button type="button" role="menuitem" className="bt-menu-danger" onClick={() => deleteBatch(menuBatch)}>
             Delete batch
           </button>
         </div>

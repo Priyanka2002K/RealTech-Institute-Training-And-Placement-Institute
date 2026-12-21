@@ -16,11 +16,8 @@ import {
   X,
 } from "lucide-react";
 
-import {
-  logActivity,
-  seedCourses,
-  useStoredList,
-} from "../../../services/adminData";
+import Dropdown from "../../../components/Common/Dropdown";
+import { logActivity, seedCourses, useStoredList } from "../../../services/adminData";
 import { useAdminSearch } from "../../../hooks/useAdminSearch";
 
 import "./Courses.css";
@@ -31,6 +28,10 @@ import "./Courses.css";
 
 const PAGE_SIZE = 6;
 const STATUS_FILTERS = ["All", "Active", "Inactive"];
+const STATUS_OPTIONS = [
+  { value: "Active", label: "Active" },
+  { value: "Inactive", label: "Inactive" },
+];
 
 const EMPTY_FORM = {
   name: "",
@@ -151,18 +152,14 @@ function CourseForm({ initial, list, onSave, onClose }) {
   const [form, setForm] = useState(initial || EMPTY_FORM);
   const [error, setError] = useState("");
 
-  const change = (e) => {
-    const { name, value } = e.target;
-
-    if (name === "fee") {
-      const rawValue = value.replace(/,/g, "").replace(/\D/g, "");
-      setForm({ ...form, fee: rawValue });
-    } else {
-      setForm({ ...form, [name]: value });
-    }
-
+  const setField = (name, value) => {
+    setForm((prev) => ({
+      ...prev,
+      [name]: name === "fee" ? String(value).replace(/\D/g, "") : value,
+    }));
     setError("");
   };
+  const change = (e) => setField(e.target.name, e.target.value);
 
   const submit = (e) => {
     e.preventDefault();
@@ -171,9 +168,7 @@ function CourseForm({ initial, list, onSave, onClose }) {
     if (!form.duration.trim()) return setError("Enter the course duration, for example 6 months.");
     if (!(Number(form.fee) > 0)) return setError("Enter a course fee greater than zero.");
     const clash = list.some(
-      (c) =>
-        c.id !== initial?.id &&
-        c.code.toLowerCase() === form.code.trim().toLowerCase()
+      (c) => c.id !== initial?.id && c.code.toLowerCase() === form.code.trim().toLowerCase()
     );
     if (clash) return setError("Another course already uses this code.");
     onSave({
@@ -210,21 +205,14 @@ function CourseForm({ initial, list, onSave, onClose }) {
               name="fee"
               type="text"
               inputMode="numeric"
-              value={
-                form.fee === ""
-                  ? ""
-                  : Number(String(form.fee).replace(/,/g, "")).toLocaleString("en-IN")
-              }
+              value={form.fee === "" ? "" : Number(form.fee).toLocaleString("en-IN")}
               onChange={change}
               placeholder="e.g. 10,000"
             />
           </label>
           <label>
             Status
-            <select name="status" value={form.status} onChange={change}>
-              <option>Active</option>
-              <option>Inactive</option>
-            </select>
+            <Dropdown label="Status" value={form.status} options={STATUS_OPTIONS} onChange={(v) => setField("status", v)} />
           </label>
         </div>
         <label>
@@ -235,57 +223,11 @@ function CourseForm({ initial, list, onSave, onClose }) {
         {error && <p className="crs-form-error" role="alert">{error}</p>}
 
         <div className="crs-form-actions">
-          <button type="button" className="crs-btn crs-btn-outline" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="crs-btn">
-            {isEdit ? "Save changes" : "Add course"}
-          </button>
+          <button type="button" className="crs-btn crs-btn-outline" onClick={onClose}>Cancel</button>
+          <button type="submit" className="crs-btn">{isEdit ? "Save changes" : "Add course"}</button>
         </div>
       </form>
     </Modal>
-  );
-}
-
-/* Custom duration filter (themed hover instead of the browser's blue list) */
-function DurationDropdown({ duration, durations, onChange }) {
-  const [open, setOpen] = useState(false);
-
-  const options = ["All", ...durations];
-
-  return (
-    <div className="crs-duration-dropdown">
-      <button
-        type="button"
-        className="crs-select crs-duration-trigger"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <span>{duration === "All" ? "All durations" : duration}</span>
-        <span className="crs-duration-arrow">⌄</span>
-      </button>
-
-      {open && (
-        <div className="crs-duration-menu" role="listbox">
-          {options.map((item) => (
-            <button
-              type="button"
-              role="option"
-              aria-selected={duration === item}
-              key={item}
-              className={duration === item ? "crs-duration-option selected" : "crs-duration-option"}
-              onClick={() => {
-                onChange(item);
-                setOpen(false);
-              }}
-            >
-              {item === "All" ? "All durations" : item}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -311,7 +253,13 @@ function Courses() {
   /* a new search always starts on the first page */
   useEffect(() => setPage(1), [search]);
 
-  const durations = useMemo(() => [...new Set(courses.map((c) => c.duration))], [courses]);
+  const durationOptions = useMemo(
+    () => [
+      { value: "All", label: "All durations" },
+      ...[...new Set(courses.map((c) => c.duration))].map((d) => ({ value: d, label: d })),
+    ],
+    [courses]
+  );
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -386,11 +334,7 @@ function Courses() {
           </div>
 
           <div className="crs-actions">
-            <button
-              type="button"
-              className="crs-btn crs-btn-outline crs-btn-dark"
-              onClick={() => navigate("/admin/batches")}
-            >
+            <button type="button" className="crs-btn crs-btn-outline crs-btn-dark" onClick={() => navigate("/admin/batches")}>
               <Layers size={17} />
               Manage Batches
             </button>
@@ -442,11 +386,13 @@ function Courses() {
               />
             </label>
 
-            <DurationDropdown
-              duration={duration}
-              durations={durations}
-              onChange={(value) => {
-                setDuration(value);
+            <Dropdown
+              className="common-dropdown--filter"
+              label="Filter by duration"
+              value={duration}
+              options={durationOptions}
+              onChange={(v) => {
+                setDuration(v);
                 setPage(1);
               }}
             />
@@ -474,9 +420,7 @@ function Courses() {
                 {rows.length === 0 && (
                   <tr className="crs-empty-row">
                     <td colSpan={7}>
-                      {search.trim()
-                        ? `No courses match “${search.trim()}”.`
-                        : "No courses match your filters."}
+                      {search.trim() ? `No courses match “${search.trim()}”.` : "No courses match your filters."}
                     </td>
                   </tr>
                 )}
@@ -485,9 +429,7 @@ function Courses() {
                   <tr key={c.id}>
                     <td data-label="Course">
                       <div className="crs-course-cell">
-                        <span className="crs-course-icon" aria-hidden="true">
-                          <BookOpen size={18} />
-                        </span>
+                        <span className="crs-course-icon" aria-hidden="true"><BookOpen size={18} /></span>
                         <div>
                           <span className="crs-main">{c.name}</span>
                           <span className="crs-sub">{c.id} &middot; {c.code}</span>
@@ -495,39 +437,19 @@ function Courses() {
                       </div>
                     </td>
                     <td data-label="Duration">{c.duration}</td>
-                    <td data-label="Fee">
-                      <span className="crs-main">{formatFee(c.fee)}</span>
-                    </td>
+                    <td data-label="Fee"><span className="crs-main">{formatFee(c.fee)}</span></td>
                     <td data-label="Batches">{c.batches}</td>
                     <td data-label="Students">{c.students}</td>
                     <td data-label="Status"><StatusPill status={c.status} /></td>
                     <td data-label="Actions">
                       <div className="crs-row-actions">
-                        <button
-                          type="button"
-                          className="crs-icon-btn"
-                          aria-label={`View ${c.name}`}
-                          title="View"
-                          onClick={() => setViewing(c)}
-                        >
+                        <button type="button" className="crs-icon-btn" aria-label={`View ${c.name}`} title="View" onClick={() => setViewing(c)}>
                           <Eye size={17} />
                         </button>
-                        <button
-                          type="button"
-                          className="crs-icon-btn"
-                          aria-label={`Edit ${c.name}`}
-                          title="Edit"
-                          onClick={() => setEditing(c)}
-                        >
+                        <button type="button" className="crs-icon-btn" aria-label={`Edit ${c.name}`} title="Edit" onClick={() => setEditing(c)}>
                           <Pencil size={16} />
                         </button>
-                        <button
-                          type="button"
-                          className="crs-icon-btn is-danger"
-                          aria-label={`Delete ${c.name}`}
-                          title="Delete"
-                          onClick={() => deleteCourse(c)}
-                        >
+                        <button type="button" className="crs-icon-btn is-danger" aria-label={`Delete ${c.name}`} title="Delete" onClick={() => deleteCourse(c)}>
                           <Trash2 size={16} />
                         </button>
                       </div>
@@ -539,16 +461,9 @@ function Courses() {
           </div>
 
           <div className="crs-footer">
-            <p aria-live="polite">
-              Showing {showingFrom} to {showingTo} of {visible.length} courses
-            </p>
+            <p aria-live="polite">Showing {showingFrom} to {showingTo} of {visible.length} courses</p>
             <div className="crs-pagination">
-              <button
-                type="button"
-                aria-label="Previous page"
-                disabled={safePage === 1}
-                onClick={() => setPage(safePage - 1)}
-              >
+              <button type="button" aria-label="Previous page" disabled={safePage === 1} onClick={() => setPage(safePage - 1)}>
                 <ChevronLeft size={18} />
               </button>
               {Array.from({ length: totalPages }, (_, i) => (
@@ -562,12 +477,7 @@ function Courses() {
                   {i + 1}
                 </button>
               ))}
-              <button
-                type="button"
-                aria-label="Next page"
-                disabled={safePage === totalPages}
-                onClick={() => setPage(safePage + 1)}
-              >
+              <button type="button" aria-label="Next page" disabled={safePage === totalPages} onClick={() => setPage(safePage + 1)}>
                 <ChevronRight size={18} />
               </button>
             </div>

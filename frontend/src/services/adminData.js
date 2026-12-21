@@ -1,4 +1,3 @@
-
 import { useCallback, useState } from "react";
 
 /* ---------------------------------------------------------
@@ -121,20 +120,56 @@ export const seedCourses = [
 
 /* ---------------------------------------------------------
    FEES
+   Seed fee records are built from seedStudents, so the
+   course, batch and total always match the student list.
 --------------------------------------------------------- */
 
-export const seedFees = [
-  { id: "STU001", student: "Rahul Sharma", course: "Btech", batch: "Btech-01", total: 120000, dueDate: dayOffset(12), history: [{ date: dayOffset(-60), amount: 60000, mode: "UPI" }, { date: dayOffset(-20), amount: 30000, mode: "Card" }] },
-  { id: "STU002", student: "Priya Varma", course: "Bcs", batch: "Bcs-01", total: 60000, dueDate: dayOffset(-5), history: [{ date: dayOffset(-70), amount: 20000, mode: "Cash" }] },
-  { id: "STU003", student: "Riya Singh", course: "Btech", batch: "Btech-01", total: 120000, dueDate: dayOffset(20), history: [{ date: dayOffset(-45), amount: 120000, mode: "Bank transfer" }] },
-  { id: "STU004", student: "Neha Patel", course: "Bcs", batch: "Bcs-01", total: 60000, dueDate: dayOffset(7), history: [{ date: dayOffset(-30), amount: 30000, mode: "UPI" }] },
-  { id: "STU005", student: "Amit Gupta", course: "Btech", batch: "Btech-02", total: 120000, dueDate: dayOffset(-12), history: [] },
-  { id: "STU006", student: "Rohit Kumar", course: "Bcs", batch: "Bcs-02", total: 60000, dueDate: dayOffset(15), history: [{ date: dayOffset(-10), amount: 60000, mode: "UPI" }] },
-  { id: "STU007", student: "Rohit Kangne", course: "BCA", batch: "BCA-01", total: 55000, dueDate: dayOffset(4), history: [{ date: dayOffset(-25), amount: 25000, mode: "Cash" }] },
-  { id: "STU008", student: "Anjali Kumar", course: "MCA", batch: "MCA-01", total: 80000, dueDate: dayOffset(30), history: [] },
-  { id: "STU009", student: "Vikas Gupta", course: "Bcom", batch: "Bcom-01", total: 40000, dueDate: dayOffset(-2), history: [{ date: dayOffset(-40), amount: 10000, mode: "Cash" }] },
-  { id: "STU010", student: "Sachin Mehta", course: "BCA", batch: "BCA-01", total: 55000, dueDate: dayOffset(9), history: [{ date: dayOffset(-15), amount: 55000, mode: "Card" }] },
-];
+export const courseFee = (course) =>
+  loadList("courses", seedCourses).find((c) => c.name === course)?.fee ?? 0;
+
+export const feeRecordFor = (student, history = [], dueDate = dayOffset(30)) => ({
+  id: student.id,
+  student: student.name,
+  course: student.course,
+  batch: student.batch,
+  total: courseFee(student.course),
+  dueDate,
+  history,
+});
+
+const pay = (daysAgo, amount, mode) => ({ date: dayOffset(-daysAgo), amount, mode });
+
+const SEED_FEE_DETAILS = {
+  STU001: { due: 12, history: [pay(60, 60000, "UPI"), pay(20, 30000, "Card")] },
+  STU002: { due: -5, history: [pay(70, 20000, "Cash")] },
+  STU003: { due: 20, history: [pay(45, 120000, "Bank transfer")] },
+  STU004: { due: 7, history: [pay(30, 30000, "UPI")] },
+  STU005: { due: -12, history: [] },
+  STU006: { due: 15, history: [pay(10, 60000, "UPI")] },
+  STU007: { due: 4, history: [pay(25, 25000, "Cash")] },
+  STU008: { due: 30, history: [] },
+  STU009: { due: -2, history: [pay(40, 10000, "Cash")] },
+  STU010: { due: 9, history: [pay(15, 120000, "Card")] },
+};
+
+const PAY_MODES = ["UPI", "Cash", "Card", "Bank transfer"];
+
+export const seedFees = seedStudents.map((s, i) => {
+  const detail = SEED_FEE_DETAILS[s.id];
+  if (detail) return feeRecordFor(s, detail.history, dayOffset(detail.due));
+
+  const total = courseFee(s.course);
+  const kind = i % 4;
+  const history =
+    kind === 0
+      ? [pay(20 + i, total, PAY_MODES[i % 4])]
+      : kind === 1
+        ? [pay(15 + i, Math.round(total / 2 / 1000) * 1000, PAY_MODES[(i + 1) % 4])]
+        : kind === 2
+          ? []
+          : [pay(10 + i, Math.round(total / 4 / 1000) * 1000, "UPI")];
+  return feeRecordFor(s, history, dayOffset((i % 5) * 7 - 10));
+});
 
 /* ---------------------------------------------------------
    ASSIGNMENTS
@@ -293,7 +328,6 @@ export function searchAll(raw) {
 
 /* ---------------------------------------------------------
    BATCHES
-   Shared batch data and course color mapping.
 --------------------------------------------------------- */
 
 export const COURSE_COLORS = {

@@ -1,11 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   CalendarCheck,
   CalendarDays,
   ChartColumn,
-  Check,
-  ChevronDown,
   CircleCheck,
   CircleX,
   Search,
@@ -13,6 +11,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 
+import Dropdown from "../../../components/Common/Dropdown";
 import "./Attendance.css";
 
 /* ---------------------------------------------------------
@@ -20,19 +19,10 @@ import "./Attendance.css";
    Replace buildRecords() with your API response (fetch in
    useEffect). Each record is one class session of a batch:
    how many students were present and absent that day.
-   Everything on the page is calculated from the records that
-   match the Batch and Course filters.
 --------------------------------------------------------- */
 
 const BATCHES = ["Batch 01", "Batch 02", "Batch 03"];
-const COURSES = [
-  "Python",
-  "Java",
-  "Web Development",
-  "DSA",
-  "SQL & My SQL",
-  "AI & ML",
-];
+const COURSES = ["Python", "Java", "Web Development", "DSA", "SQL & My SQL", "AI & ML"];
 
 const BATCH_SIZE = { "Batch 01": 32, "Batch 02": 30, "Batch 03": 28 };
 const MONTH_KEYS = ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11"];
@@ -106,19 +96,12 @@ const RECORDS = buildRecords();
 const toDate = (iso) => new Date(`${iso}T00:00:00`);
 
 const formatDate = (iso) =>
-  toDate(iso).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+  toDate(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 
 const monthKey = (iso) => iso.slice(0, 7);
 
 const monthLabel = (key) =>
-  toDate(`${key}-01`).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
+  toDate(`${key}-01`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
 const monthShort = (key) =>
   toDate(`${key}-01`).toLocaleDateString("en-US", { month: "short" });
@@ -134,107 +117,8 @@ const rate = (list) => {
    SMALL COMPONENTS
 --------------------------------------------------------- */
 
-/* Custom dropdown so the hover colour follows the theme
-   (a native <select> list is drawn by the browser). */
-function Dropdown({ label, value, options, onChange }) {
-  const id = useId();
-  const wrapRef = useRef(null);
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
-  const selected = options.find((o) => o.value === value) || options[0];
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const close = (e) => {
-      if (!wrapRef.current?.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
-
-  const openMenu = () => {
-    setActive(Math.max(0, options.findIndex((o) => o.value === value)));
-    setOpen(true);
-  };
-
-  const choose = (v) => {
-    onChange(v);
-    setOpen(false);
-  };
-
-  const onKeyDown = (e) => {
-    if (!open) {
-      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
-        e.preventDefault();
-        openMenu();
-      }
-      return;
-    }
-    if (e.key === "Escape") {
-      e.preventDefault();
-      setOpen(false);
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setActive((i) => Math.min(i + 1, options.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActive((i) => Math.max(i - 1, 0));
-    } else if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      choose(options[active].value);
-    } else if (e.key === "Tab") {
-      setOpen(false);
-    }
-  };
-
-  return (
-    <div className="att-dropdown" ref={wrapRef}>
-      <button
-        type="button"
-        className="att-dropdown-btn"
-        aria-label={label}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={`${id}-list`}
-        onClick={() => (open ? setOpen(false) : openMenu())}
-        onKeyDown={onKeyDown}
-      >
-        <span>{selected.label}</span>
-        <ChevronDown size={16} aria-hidden="true" />
-      </button>
-
-      {open && (
-        <ul
-          className="att-dropdown-menu"
-          id={`${id}-list`}
-          role="listbox"
-          aria-label={label}
-        >
-          {options.map((o, i) => (
-            <li
-              key={o.value}
-              role="option"
-              aria-selected={o.value === value}
-              className={`att-dropdown-option ${i === active ? "is-active" : ""} ${o.value === value ? "is-selected" : ""
-                }`}
-              onMouseEnter={() => setActive(i)}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => choose(o.value)}
-            >
-              {o.label}
-              {o.value === value && <Check size={15} aria-hidden="true" />}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 function StatusBadge({ level }) {
-  return (
-    <span className={`att-status status-${level}`}>{LEVEL_LABEL[level]}</span>
-  );
+  return <span className={`att-status status-${level}`}>{LEVEL_LABEL[level]}</span>;
 }
 
 function ProgressRing({ value }) {
@@ -245,21 +129,8 @@ function ProgressRing({ value }) {
   const offset = circumference * (1 - Math.min(Math.max(value, 0), 100) / 100);
 
   return (
-    <svg
-      className="progress-ring"
-      width={size}
-      height={size}
-      viewBox={`0 0 ${size} ${size}`}
-      aria-hidden="true"
-    >
-      <circle
-        className="ring-track"
-        cx={size / 2}
-        cy={size / 2}
-        r={radius}
-        strokeWidth={stroke}
-        fill="none"
-      />
+    <svg className="progress-ring" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+      <circle className="ring-track" cx={size / 2} cy={size / 2} r={radius} strokeWidth={stroke} fill="none" />
       <circle
         className="ring-value"
         cx={size / 2}
@@ -294,9 +165,7 @@ function SummaryCards({ overall, trend, totals }) {
       </div>
 
       <div className="att-tile">
-        <div className="tile-icon">
-          <CalendarDays size={24} />
-        </div>
+        <div className="tile-icon"><CalendarDays size={24} /></div>
         <div className="tile-text">
           <h3>{totals.classes}</h3>
           <p>Total Classes</p>
@@ -305,9 +174,7 @@ function SummaryCards({ overall, trend, totals }) {
       </div>
 
       <div className="att-tile">
-        <div className="tile-icon tile-icon-green">
-          <CircleCheck size={24} />
-        </div>
+        <div className="tile-icon tile-icon-green"><CircleCheck size={24} /></div>
         <div className="tile-text">
           <h3>{totals.present.toLocaleString("en-IN")}</h3>
           <p>Total Present</p>
@@ -316,9 +183,7 @@ function SummaryCards({ overall, trend, totals }) {
       </div>
 
       <div className="att-tile">
-        <div className="tile-icon tile-icon-red">
-          <CircleX size={24} />
-        </div>
+        <div className="tile-icon tile-icon-red"><CircleX size={24} /></div>
         <div className="tile-text">
           <h3>{totals.absent.toLocaleString("en-IN")}</h3>
           <p>Total Absent</p>
@@ -333,18 +198,14 @@ function OverviewChart({ monthly }) {
   return (
     <section className="att-card" aria-labelledby="overview-heading">
       <div className="card-heading">
-        <span className="card-icon" aria-hidden="true">
-          <ChartColumn size={20} />
-        </span>
+        <span className="card-icon" aria-hidden="true"><ChartColumn size={20} /></span>
         <h2 id="overview-heading">Attendance Overview</h2>
       </div>
 
       <div className="chart">
         <div className="chart-y" aria-hidden="true">
           {Y_TICKS.map((t) => (
-            <span key={t} style={{ "--v": t }}>
-              {t}%
-            </span>
+            <span key={t} style={{ "--v": t }}>{t}%</span>
           ))}
         </div>
 
@@ -352,9 +213,7 @@ function OverviewChart({ monthly }) {
           <div
             className="chart-plot"
             role="img"
-            aria-label={`Monthly attendance: ${monthly
-              .map((m) => `${m.month} ${m.value}%`)
-              .join(", ")}`}
+            aria-label={`Monthly attendance: ${monthly.map((m) => `${m.month} ${m.value}%`).join(", ")}`}
           >
             {monthly.map((m) => (
               <div className="bar-col" key={m.month} style={{ "--v": m.value }}>
@@ -379,9 +238,7 @@ function Breakdown({ title, rows }) {
   return (
     <section className="att-card" aria-labelledby="breakdown-heading">
       <div className="card-heading">
-        <span className="card-icon" aria-hidden="true">
-          <BookOpen size={20} />
-        </span>
+        <span className="card-icon" aria-hidden="true"><BookOpen size={20} /></span>
         <h2 id="breakdown-heading">{title}</h2>
       </div>
 
@@ -404,9 +261,7 @@ function Breakdown({ title, rows }) {
         ))}
       </ul>
 
-      <p className="subject-note">
-        Minimum required attendance is {MIN_REQUIRED}%.
-      </p>
+      <p className="subject-note">Minimum required attendance is {MIN_REQUIRED}%.</p>
     </section>
   );
 }
@@ -429,9 +284,7 @@ function RecordsTable({ list }) {
   );
 
   const countFor = (f) =>
-    f === "All"
-      ? list.length
-      : list.filter((r) => LEVEL_LABEL[r.level] === f).length;
+    f === "All" ? list.length : list.filter((r) => LEVEL_LABEL[r.level] === f).length;
 
   const visible = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -440,9 +293,7 @@ function RecordsTable({ list }) {
         (r) =>
           (status === "All" || LEVEL_LABEL[r.level] === status) &&
           (month === "All" || monthKey(r.date) === month) &&
-          (!search ||
-            r.course.toLowerCase().includes(search) ||
-            r.batch.toLowerCase().includes(search))
+          (!search || r.course.toLowerCase().includes(search) || r.batch.toLowerCase().includes(search))
       )
       .sort(
         (a, b) =>
@@ -461,9 +312,7 @@ function RecordsTable({ list }) {
     <section className="att-card records-card" aria-labelledby="records-heading">
       <div className="records-toolbar">
         <div className="card-heading no-margin">
-          <span className="card-icon" aria-hidden="true">
-            <CalendarCheck size={20} />
-          </span>
+          <span className="card-icon" aria-hidden="true"><CalendarCheck size={20} /></span>
           <h2 id="records-heading">Attendance Records</h2>
         </div>
 
@@ -484,6 +333,7 @@ function RecordsTable({ list }) {
           </div>
 
           <Dropdown
+            className="common-dropdown--filter"
             label="Filter by month"
             value={month}
             options={monthOptions}
@@ -526,25 +376,15 @@ function RecordsTable({ list }) {
             )}
             {rows.map((r) => (
               <tr key={r.id}>
-                <td data-label="Date">
-                  <span className="att-cell-main">{formatDate(r.date)}</span>
-                </td>
-                <td data-label="Course">
-                  <span className="att-cell-main">{r.course}</span>
-                </td>
+                <td data-label="Date"><span className="att-cell-main">{formatDate(r.date)}</span></td>
+                <td data-label="Course"><span className="att-cell-main">{r.course}</span></td>
                 <td data-label="Batch">{r.batch}</td>
                 <td data-label="Class Type">{r.type}</td>
                 <td data-label="Time">{r.time}</td>
-                <td data-label="Present">
-                  {r.present} / {r.total}
-                </td>
+                <td data-label="Present">{r.present} / {r.total}</td>
                 <td data-label="Absent">{r.absent}</td>
-                <td data-label="Attendance">
-                  <span className="att-cell-main">{r.pct}%</span>
-                </td>
-                <td data-label="Status">
-                  <StatusBadge level={r.level} />
-                </td>
+                <td data-label="Attendance"><span className="att-cell-main">{r.pct}%</span></td>
+                <td data-label="Status"><StatusBadge level={r.level} /></td>
               </tr>
             ))}
           </tbody>
@@ -552,15 +392,9 @@ function RecordsTable({ list }) {
       </div>
 
       <div className="att-table-footer" aria-live="polite">
-        <span>
-          Showing {rows.length} of {visible.length} classes
-        </span>
+        <span>Showing {rows.length} of {visible.length} classes</span>
         {visible.length > shown && (
-          <button
-            type="button"
-            className="att-more-btn"
-            onClick={() => setShown(shown + STEP)}
-          >
+          <button type="button" className="att-more-btn" onClick={() => setShown(shown + STEP)}>
             Show more
           </button>
         )}
@@ -581,9 +415,7 @@ function Attendance() {
   const scoped = useMemo(
     () =>
       RECORDS.filter(
-        (r) =>
-          (batch === "All" || r.batch === batch) &&
-          (course === "All" || r.course === course)
+        (r) => (batch === "All" || r.batch === batch) && (course === "All" || r.course === course)
       ),
     [batch, course]
   );
@@ -609,9 +441,7 @@ function Attendance() {
   );
 
   const trend =
-    monthly.length > 1
-      ? monthly[monthly.length - 1].value - monthly[monthly.length - 2].value
-      : 0;
+    monthly.length > 1 ? monthly[monthly.length - 1].value - monthly[monthly.length - 2].value : 0;
 
   /* All courses: one row per course. One course picked: one row per batch. */
   const byCourse = course === "All";
@@ -640,18 +470,8 @@ function Attendance() {
           </div>
 
           <div className="att-header-filters">
-            <Dropdown
-              label="Batch"
-              value={batch}
-              options={BATCH_OPTIONS}
-              onChange={setBatch}
-            />
-            <Dropdown
-              label="Course"
-              value={course}
-              options={COURSE_OPTIONS}
-              onChange={setCourse}
-            />
+            <Dropdown className="common-dropdown--header" label="Batch" value={batch} options={BATCH_OPTIONS} onChange={setBatch} />
+            <Dropdown className="common-dropdown--header" label="Course" value={course} options={COURSE_OPTIONS} onChange={setCourse} />
           </div>
         </header>
 
@@ -659,10 +479,7 @@ function Attendance() {
 
         <div className="att-grid">
           <OverviewChart monthly={monthly} />
-          <Breakdown
-            title={byCourse ? "Course-wise Attendance" : "Batch-wise Attendance"}
-            rows={breakdown}
-          />
+          <Breakdown title={byCourse ? "Course-wise Attendance" : "Batch-wise Attendance"} rows={breakdown} />
         </div>
 
         {/* remounts when a filter changes, so its own filters start fresh */}
