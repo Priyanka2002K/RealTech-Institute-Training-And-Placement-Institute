@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
-  Check,
-  ChevronDown,
   CircleCheck,
   ClipboardList,
   Clock,
@@ -16,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 
+import Dropdown from "../../../components/Common/Dropdown";
 import "./Assignments.css";
 
 /* DATE HELPERS */
@@ -198,94 +197,6 @@ function Pill({ label }) {
   );
 }
 
-/* CUSTOM ORANGE COURSE DROPDOWN */
-
-function CourseDropdown({ courses, value, onChange }) {
-  const [open, setOpen] = useState(false);
-  const dropdownRef = useRef(null);
-
-  const options = ["All", ...courses];
-  const selectedLabel = value === "All" ? "All courses" : value;
-
-  useEffect(() => {
-    const handleOutsideClick = (event) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target)
-      ) {
-        setOpen(false);
-      }
-    };
-
-    const handleEscape = (event) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-
-    document.addEventListener("mousedown", handleOutsideClick);
-    document.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, []);
-
-  const chooseCourse = (nextValue) => {
-    onChange(nextValue);
-    setOpen(false);
-  };
-
-  return (
-    <div
-      className={`sas-course-dropdown ${open ? "is-open" : ""}`}
-      ref={dropdownRef}
-    >
-      <button
-        type="button"
-        className="sas-course-trigger"
-        aria-label="Filter by course"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-      >
-        <span>{selectedLabel}</span>
-        <ChevronDown size={17} aria-hidden="true" />
-      </button>
-
-      {open && (
-        <div
-          className="sas-course-menu"
-          role="listbox"
-          aria-label="Courses"
-        >
-          {options.map((option) => {
-            const label =
-              option === "All" ? "All courses" : option;
-            const selected = value === option;
-
-            return (
-              <button
-                type="button"
-                role="option"
-                aria-selected={selected}
-                className={`sas-course-option ${selected ? "is-selected" : ""
-                  }`}
-                key={option}
-                onClick={() => chooseCourse(option)}
-              >
-                <span>{label}</span>
-                {selected && (
-                  <Check size={16} aria-hidden="true" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /* MODAL */
 
 function Modal({ title, onClose, children }) {
@@ -333,16 +244,14 @@ function SubmitModal({ item, onSubmit, onClose }) {
   const [file, setFile] = useState(
     item.submission
       ? {
-        name: item.submission.fileName,
-        size: null,
-        rawFile: item.submission.file || null,
-      }
+          name: item.submission.fileName,
+          size: null,
+          rawFile: item.submission.file || null,
+        }
       : null
   );
 
-  const [note, setNote] = useState(
-    item.submission?.note || ""
-  );
+  const [note, setNote] = useState(item.submission?.note || "");
 
   const [error, setError] = useState("");
   const fileRef = useRef(null);
@@ -426,9 +335,7 @@ function SubmitModal({ item, onSubmit, onClose }) {
               <Paperclip size={16} aria-hidden="true" />
               <span>
                 <strong>{file.name}</strong>
-                {file.size && (
-                  <small>{formatSize(file.size)}</small>
-                )}
+                {file.size && <small>{formatSize(file.size)}</small>}
               </span>
               <button
                 type="button"
@@ -446,9 +353,7 @@ function SubmitModal({ item, onSubmit, onClose }) {
             >
               <Upload size={24} aria-hidden="true" />
               <strong>Click to choose a file</strong>
-              <small>
-                PDF, DOC, DOCX, ZIP, PY, HTML, PNG, JPG (max 10 MB)
-              </small>
+              <small>PDF, DOC, DOCX, ZIP, PY, HTML, PNG, JPG (max 10 MB)</small>
             </button>
           )}
 
@@ -548,9 +453,7 @@ function DetailsModal({ item, onClose, onSubmit }) {
               <small>
                 Submitted on {formatDate(item.submission.submittedOn)}
                 {item.submission.submittedAt &&
-                  ` at ${new Date(
-                    item.submission.submittedAt
-                  ).toLocaleTimeString([], {
+                  ` at ${new Date(item.submission.submittedAt).toLocaleTimeString([], {
                     hour: "2-digit",
                     minute: "2-digit",
                   })}`}
@@ -559,9 +462,7 @@ function DetailsModal({ item, onClose, onSubmit }) {
           </div>
 
           {item.submission.note && (
-            <p className="sas-text">
-              Note: {item.submission.note}
-            </p>
+            <p className="sas-text">Note: {item.submission.note}</p>
           )}
         </>
       )}
@@ -614,6 +515,11 @@ function Assignments() {
     [items]
   );
 
+  const courseOptions = [
+    { value: "All", label: "All courses" },
+    ...courses.map((c) => ({ value: c, label: c })),
+  ];
+
   const countFor = (t) =>
     t === "All"
       ? items.length
@@ -632,51 +538,19 @@ function Assignments() {
             a.course.toLowerCase().includes(q))
       )
       .sort((a, b) => {
-        const open = (x) => x.status === "Pending" ? 0 : 1;
-        return (
-          open(a) - open(b) ||
-          a.dueDate.localeCompare(b.dueDate)
-        );
+        const open = (x) => (x.status === "Pending" ? 0 : 1);
+        return open(a) - open(b) || a.dueDate.localeCompare(b.dueDate);
       });
   }, [items, tab, course, search]);
 
-  const viewing = viewingId
-    ? items.find((a) => a.id === viewingId)
-    : null;
-
-  const submitting = submittingId
-    ? items.find((a) => a.id === submittingId)
-    : null;
+  const viewing = viewingId ? items.find((a) => a.id === viewingId) : null;
+  const submitting = submittingId ? items.find((a) => a.id === submittingId) : null;
 
   const tiles = [
-    {
-      Icon: Clock,
-      title: "Pending",
-      value: countFor("Pending"),
-      note: "Waiting for you",
-      tone: "amber",
-    },
-    {
-      Icon: Upload,
-      title: "Submitted",
-      value: countFor("Submitted"),
-      note: "Waiting for marks",
-      tone: "blue",
-    },
-    {
-      Icon: CircleCheck,
-      title: "Graded",
-      value: countFor("Graded"),
-      note: "Marks received",
-      tone: "green",
-    },
-    {
-      Icon: TriangleAlert,
-      title: "Overdue",
-      value: countFor("Overdue"),
-      note: "Submit as soon as you can",
-      tone: "red",
-    },
+    { Icon: Clock, title: "Pending", value: countFor("Pending"), note: "Waiting for you", tone: "amber" },
+    { Icon: Upload, title: "Submitted", value: countFor("Submitted"), note: "Waiting for marks", tone: "blue" },
+    { Icon: CircleCheck, title: "Graded", value: countFor("Graded"), note: "Marks received", tone: "green" },
+    { Icon: TriangleAlert, title: "Overdue", value: countFor("Overdue"), note: "Submit as soon as you can", tone: "red" },
   ];
 
   const resetFilters = () => {
@@ -690,9 +564,7 @@ function Assignments() {
 
     setItems((prev) =>
       prev.map((a) =>
-        a.id === id
-          ? { ...a, status: "Submitted", submission }
-          : a
+        a.id === id ? { ...a, status: "Submitted", submission } : a
       )
     );
 
@@ -717,18 +589,13 @@ function Assignments() {
 
             <div className="sas-title-text">
               <h1>Assignments</h1>
-              <p>
-                See what is due, submit your work and check your marks.
-              </p>
+              <p>See what is due, submit your work and check your marks.</p>
             </div>
           </div>
         </header>
 
         {notice && (
-          <div
-            className="sas-notice sas-notice-success"
-            role="status"
-          >
+          <div className="sas-notice sas-notice-success" role="status">
             <span>{notice}</span>
             <button
               type="button"
@@ -755,16 +622,9 @@ function Assignments() {
           ))}
         </section>
 
-        <section
-          className="sas-toolbar-card"
-          aria-label="Search and filters"
-        >
+        <section className="sas-toolbar-card" aria-label="Search and filters">
           <div className="sas-toolbar">
-            <div
-              className="sas-tabs"
-              role="group"
-              aria-label="Filter by status"
-            >
+            <div className="sas-tabs" role="group" aria-label="Filter by status">
               {TABS.map((t) => (
                 <button
                   key={t}
@@ -789,17 +649,15 @@ function Assignments() {
               />
             </label>
 
-            <CourseDropdown
-              courses={courses}
+            <Dropdown
+              className="common-dropdown--filter"
+              label="Filter by course"
               value={course}
+              options={courseOptions}
               onChange={setCourse}
             />
 
-            <button
-              type="button"
-              className="sas-reset"
-              onClick={resetFilters}
-            >
+            <button type="button" className="sas-reset" onClick={resetFilters}>
               <RotateCcw size={15} />
               Reset
             </button>
@@ -807,9 +665,7 @@ function Assignments() {
         </section>
 
         {visible.length === 0 ? (
-          <div className="sas-empty">
-            No assignments match your filters.
-          </div>
+          <div className="sas-empty">No assignments match your filters.</div>
         ) : (
           <ul className="sas-list" aria-live="polite">
             {visible.map((a) => {

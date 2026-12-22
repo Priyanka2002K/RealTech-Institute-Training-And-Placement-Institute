@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -6,8 +6,6 @@ import {
   BookOpen,
   CalendarCheck,
   CalendarDays,
-  Check,
-  ChevronDown,
   ChevronRight,
   Clock,
   Eye,
@@ -20,13 +18,14 @@ import {
   Zap,
 } from "lucide-react";
 
+import Dropdown from "../../../components/Common/Dropdown";
 import {
   activityInRange,
   flattenSubmissions,
   loadActivities,
   loadList,
-   seedBatches,
-seedCourses,
+  seedBatches,
+  seedCourses,
   seedStudents,
   seedAssignments,
 } from "../../../services/adminData";
@@ -68,6 +67,8 @@ const ACTIVITY_RANGES = [
   { key: "yesterday", label: "Yesterday", empty: "No activity recorded yesterday." },
   { key: "week", label: "Last 7 Days", empty: "No activity recorded in the last 7 days." },
 ];
+
+const RANGE_OPTIONS = ACTIVITY_RANGES.map((r) => ({ value: r.key, label: r.label }));
 
 const recentTabs = {
   Students: {
@@ -348,98 +349,6 @@ function TodoList() {
   );
 }
 
-/* CUSTOM DATE DROPDOWN */
-
-function ActivityDropdown({ range, setRange }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef(null);
-
-  const selectedOption = ACTIVITY_RANGES.find(
-    (option) => option.key === range
-  );
-
-  useEffect(() => {
-    const handleOutsideClick = (event) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target)
-      ) {
-        setIsOpen(false);
-      }
-    };
-
-    const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleOutsideClick);
-    document.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, []);
-
-  const chooseOption = (key) => {
-    setRange(key);
-    setIsOpen(false);
-  };
-
-  return (
-    <div className="dash-activity-dropdown" ref={dropdownRef}>
-      <button
-        type="button"
-        className={`dash-activity-dropdown-trigger ${isOpen ? "is-open" : ""}`}
-        onClick={() => setIsOpen((prev) => !prev)}
-        aria-haspopup="listbox"
-        aria-expanded={isOpen}
-        aria-label="Filter activity by date"
-      >
-        <span>{selectedOption?.label}</span>
-        <ChevronDown
-          size={16}
-          className="dash-activity-dropdown-arrow"
-          aria-hidden="true"
-        />
-      </button>
-
-      {isOpen && (
-        <ul
-          className="dash-activity-dropdown-menu"
-          role="listbox"
-          aria-label="Activity date range"
-        >
-          {ACTIVITY_RANGES.map((option) => {
-            const isSelected = range === option.key;
-
-            return (
-              <li key={option.key}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  className={`dash-activity-dropdown-option ${
-                    isSelected ? "is-selected" : ""
-                  }`}
-                  onClick={() => chooseOption(option.key)}
-                >
-                  <span>{option.label}</span>
-                  {isSelected && (
-                    <Check size={16} aria-hidden="true" />
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 /* RECENT ACTIVITY */
 
 function RecentActivity() {
@@ -467,7 +376,13 @@ function RecentActivity() {
         </div>
 
         <div className="dash-card-tools">
-          <ActivityDropdown range={range} setRange={setRange} />
+          <Dropdown
+            className="common-dropdown--compact"
+            label="Filter activity by date"
+            value={range}
+            options={RANGE_OPTIONS}
+            onChange={setRange}
+          />
         </div>
       </div>
 
@@ -789,7 +704,7 @@ function Dashboard() {
 
   const presentPercent = percent(attendanceToday.present, totalMarked);
 
-    const totals = useMemo(
+  const totals = useMemo(
     () => ({
       students: loadList("students", seedStudents).length,
       courses: loadList("courses", seedCourses).filter((c) => c.status === "Active").length,

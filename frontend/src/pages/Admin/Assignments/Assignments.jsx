@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 
+import Dropdown from "../../../components/Common/Dropdown";
 import {
   dayOffset,
   logActivity,
@@ -44,6 +45,15 @@ import "./Assignments.css";
 
 const COURSES = ["Python", "Web Development", "Java", "DBMS", "AI & ML"];
 const BATCHES = ["Batch 01", "Batch 02", "Batch 03"];
+
+const COURSE_OPTIONS = COURSES.map((c) => ({ value: c, label: c }));
+const BATCH_OPTIONS = BATCHES.map((b) => ({ value: b, label: b }));
+const FILTER_COURSE_OPTIONS = [{ value: "All", label: "All courses" }, ...COURSE_OPTIONS];
+const STATUS_OPTIONS = [
+  { value: "Active", label: "Active (visible to students)" },
+  { value: "Draft", label: "Draft (hidden)" },
+  { value: "Closed", label: "Closed (no new submissions)" },
+];
 
 /* ---------------------------------------------------------
    HELPERS
@@ -259,10 +269,11 @@ function AssignmentForm({ initial, onSave, onClose }) {
   const [form, setForm] = useState(initial || EMPTY_FORM);
   const [error, setError] = useState("");
 
-  const change = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+  const setField = (name, value) => {
+    setForm((prev) => ({ ...prev, [name]: value }));
     setError("");
   };
+  const change = (e) => setField(e.target.name, e.target.value);
 
   const submit = (e) => {
     e.preventDefault();
@@ -287,15 +298,11 @@ function AssignmentForm({ initial, onSave, onClose }) {
         <div className="asg-form-row">
           <label>
             Course
-            <select name="course" value={form.course} onChange={change}>
-              {COURSES.map((c) => <option key={c}>{c}</option>)}
-            </select>
+            <Dropdown label="Course" value={form.course} options={COURSE_OPTIONS} onChange={(v) => setField("course", v)} />
           </label>
           <label>
             Batch
-            <select name="batch" value={form.batch} onChange={change}>
-              {BATCHES.map((b) => <option key={b}>{b}</option>)}
-            </select>
+            <Dropdown label="Batch" value={form.batch} options={BATCH_OPTIONS} onChange={(v) => setField("batch", v)} />
           </label>
         </div>
         <div className="asg-form-row">
@@ -314,11 +321,7 @@ function AssignmentForm({ initial, onSave, onClose }) {
         </label>
         <label>
           Status
-          <select name="status" value={form.status} onChange={change}>
-            <option value="Active">Active (visible to students)</option>
-            <option value="Draft">Draft (hidden)</option>
-            <option value="Closed">Closed (no new submissions)</option>
-          </select>
+          <Dropdown label="Status" value={form.status} options={STATUS_OPTIONS} onChange={(v) => setField("status", v)} />
         </label>
 
         {error && <p className="asg-form-error" role="alert">{error}</p>}
@@ -556,18 +559,16 @@ function Assignments() {
               />
             </label>
 
-            <select
-              className="asg-select"
-              aria-label="Filter by course"
+            <Dropdown
+              className="common-dropdown--filter"
+              label="Filter by course"
               value={course}
-              onChange={(e) => {
-                setCourse(e.target.value);
+              options={FILTER_COURSE_OPTIONS}
+              onChange={(v) => {
+                setCourse(v);
                 setPage(1);
               }}
-            >
-              <option value="All">All courses</option>
-              {COURSES.map((c) => <option key={c}>{c}</option>)}
-            </select>
+            />
 
             <button type="button" className="asg-reset" onClick={resetFilters}>
               <RotateCcw size={15} />

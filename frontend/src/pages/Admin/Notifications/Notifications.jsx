@@ -28,10 +28,9 @@ import {
   Users,
   X,
   FileText,
-  Check,
-ChevronDown,
 } from "lucide-react";
 
+import Dropdown from "../../../components/Common/Dropdown";
 import "./Notifications.css";
 
 /* ---------------------------------------------------------
@@ -98,6 +97,10 @@ const MAX_MESSAGE = 1000;
 
 const STATUS_FILTERS = ["All", "Sent", "Scheduled", "Draft"];
 const TYPE_OPTIONS = ["Announcement", "Notification", "Batch Update", "Reminder", "Fee Reminder", "Assignment Reminder"];
+const TYPE_FILTER_OPTIONS = [
+  { value: "All", label: "All types" },
+  ...TYPE_OPTIONS.map((t) => ({ value: t, label: t })),
+];
 
 const COLUMNS = [
   { key: "type", label: "Type", sortable: true },
@@ -370,8 +373,6 @@ function Composer({ initialMode, editing, onSubmit, onClose, closeLabel }) {
   }));
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
-const [audienceOpen, setAudienceOpen] = useState(false);
-const audienceRef = useRef(null);
   const messageRef = useRef(null);
   const fileRef = useRef(null);
 
@@ -548,41 +549,13 @@ const audienceRef = useRef(null);
             </datalist>
           </>
         ) : (
-         <div className="nt-audience-dropdown" ref={audienceRef}>
-  <button
-    type="button"
-    className="nt-audience-btn"
-    aria-expanded={audienceOpen}
-    onClick={() => setAudienceOpen((prev) => !prev)}
-  >
-    <span>{form.audience || "Select Audience"}</span>
-    <ChevronDown
-      size={16}
-      className={audienceOpen ? "rotated" : ""}
-    />
-  </button>
-
-  {audienceOpen && (
-    <div className="nt-audience-menu">
-      {audienceOptions(mode, form.audience).map((option) => (
-        <button
-          type="button"
-          key={option}
-          className={`nt-audience-option ${
-            form.audience === option ? "selected" : ""
-          }`}
-          onClick={() => {
-            setField("audience", option);
-            setAudienceOpen(false);
-          }}
-        >
-          {option}
-          {form.audience === option && <Check size={15} />}
-        </button>
-      ))}
-    </div>
-  )}
-</div>
+          <Dropdown
+            label={mode === "batch" ? "Batch" : "Audience"}
+            value={form.audience}
+            placeholder="Select audience"
+            options={audienceOptions(mode, form.audience).map((o) => ({ value: o, label: o }))}
+            onChange={(v) => setField("audience", v)}
+          />
         )}
       </label>
 
@@ -715,8 +688,6 @@ function Notifications() {
 
   const [statusFilter, setStatusFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
-  const [typeOpen, setTypeOpen] = useState(false);
-const typeRef = useRef(null);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState({ key: null, dir: "asc" });
   const [page, setPage] = useState(1);
@@ -1084,44 +1055,16 @@ const typeRef = useRef(null);
                   />
                 </label>
 
-                <div className="nt-audience-dropdown" ref={typeRef}>
-  <button
-    type="button"
-    className="nt-audience-btn"
-    aria-expanded={typeOpen}
-    onClick={() => setTypeOpen((prev) => !prev)}
-  >
-    <span>
-      {typeFilter === "All" ? "All types" : typeFilter}
-    </span>
-    <ChevronDown
-      size={16}
-      className={typeOpen ? "rotated" : ""}
-    />
-  </button>
-
-  {typeOpen && (
-    <div className="nt-audience-menu">
-      {["All", ...TYPE_OPTIONS].map((option) => (
-        <button
-          type="button"
-          key={option}
-          className={`nt-audience-option ${
-            typeFilter === option ? "selected" : ""
-          }`}
-          onClick={() => {
-            setTypeFilter(option);
-            setTypeOpen(false);
-            setPage(1);
-          }}
-        >
-          {option === "All" ? "All types" : option}
-          {typeFilter === option && <Check size={15} />}
-        </button>
-      ))}
-    </div>
-  )}
-</div>
+                <Dropdown
+                  className="common-dropdown--filter"
+                  label="Filter by type"
+                  value={typeFilter}
+                  options={TYPE_FILTER_OPTIONS}
+                  onChange={(v) => {
+                    setTypeFilter(v);
+                    setPage(1);
+                  }}
+                />
 
                 <button type="button" className="nt-reset" onClick={resetFilters}>
                   <RotateCcw size={15} />
