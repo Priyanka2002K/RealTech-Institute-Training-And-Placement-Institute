@@ -41,6 +41,7 @@
 
 /* follows the width of the page container, not the screen */
 @container (max-width: 640px) {
+
   .common-dropdown--filter,
   .common-dropdown--header {
     flex: 1 1 100%;
@@ -163,6 +164,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .common-dropdown__trigger,
   .common-dropdown__chevron {
     transition: none;

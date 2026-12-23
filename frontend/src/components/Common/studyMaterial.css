@@ -611,7 +611,7 @@
   margin: 0;
 }
 
-.ssm-details > div {
+.ssm-details>div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -619,7 +619,7 @@
   border-bottom: 1px solid #eee;
 }
 
-.ssm-details > div:last-child {
+.ssm-details>div:last-child {
   padding-bottom: 0;
   border-bottom: none;
 }

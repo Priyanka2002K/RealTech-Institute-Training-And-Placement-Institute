@@ -1,8 +1,3 @@
-/* =========================================
-   ADMIN PROFILE PAGE
-   Same tokens as the other admin pages.
-   Responsive rules use container queries.
-========================================= */
 
 .prf-page {
   --brand: #ff8b22;

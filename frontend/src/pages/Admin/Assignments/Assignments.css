@@ -1,11 +1,3 @@
-/* =========================================
-   ADMIN ASSIGNMENTS PAGE
-   Same tokens, spacing and patterns as Students,
-   Batches and Dashboard: header -> tiles -> card.
-   Responsive rules use container queries so they
-   follow the space left beside the sidebar.
-   FONT: inherited from `body` (Inter, see index.css).
-========================================= */
 
 .asg-page {
   --brand: #ff8b22;

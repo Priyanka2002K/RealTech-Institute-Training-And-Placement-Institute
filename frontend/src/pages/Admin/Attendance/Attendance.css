@@ -1,11 +1,3 @@
-/* =========================================
-   ATTENDANCE PAGE
-   Same tokens, spacing and patterns as My Batch:
-   header -> 4 summary tiles -> content grid -> records.
-   Responsive rules use container queries so they
-   follow the space left beside the sidebar.
-   FONT: inherited from `body` (Inter, see index.css).
-========================================= */
 
 .attendance-page {
   --brand: #ff8b22;
