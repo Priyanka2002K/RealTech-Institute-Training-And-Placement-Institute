@@ -1,4 +1,3 @@
-
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 /* Route guards */
@@ -15,6 +14,7 @@ import Register from "./pages/Auth/Register";
 import ForgotPassword from "./pages/Auth/ForgotPassword";
 import ResetPassword from "./pages/Auth/ResetPassword";
 import ChangePassword from "./pages/Auth/ChangePassword";
+import ExploreCourses from "./pages/Auth/ExploreCourses";
 
 /* Student pages */
 import StudentDashboard from "./pages/Student/Dashboard/Dashboard";
@@ -52,6 +52,16 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password/:token" element={<ResetPassword />} />
+
+        {/* Explore Courses: students only */}
+        <Route
+          path="/courses"
+          element={
+            <RoleBasedRoute role="student">
+              <ExploreCourses />
+            </RoleBasedRoute>
+          }
+        />
 
         {/* Student portal */}
         <Route

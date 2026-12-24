@@ -142,7 +142,7 @@ function Welcome() {
             <h2>Build In-Demand Skills</h2>
           </div>
 
-          <Link to="/login" className="view-courses">
+          <Link to="/courses" className="view-courses">
             View All Courses
             <ArrowRight size={16} />
           </Link>

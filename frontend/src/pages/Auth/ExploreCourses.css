@@ -1,0 +1,101 @@
+/* All classes start with "xc-" because every CSS file in the app is global */
+.xc-page { min-height: 100vh; padding: 0 2px 24px; background: #f7f4ef; color: #111; }
+.xc-page * { box-sizing: border-box; }
+
+/* header */
+.xc-hero { position: relative; min-height: 166px; padding: 52px 16px 24px; text-align: center; background: #efd6c0; border-radius: 0 0 12px 12px; }
+.xc-logo { position: absolute; top: 4px; left: 10px; }
+.xc-logo img { display: block; width: 120px; height: 76px; object-fit: contain; }
+.xc-nav { position: absolute; top: 13px; right: 8px; display: flex; align-items: center; gap: 34px; }
+.xc-nav a { color: #111; font-size: 13px; font-weight: 600; text-decoration: none; }
+.xc-nav .xc-login { min-width: 96px; padding: 5px 14px; color: #fff; text-align: center; background: #ff8b22; border-radius: 6px; }
+.xc-hero h1 { margin: 0 0 12px; font-size: 26px; font-weight: 700; }
+.xc-hero p { margin: 0; color: #4a423c; font-size: 16px; font-weight: 600; }
+
+.xc-body { max-width: 1400px; margin: 0 auto; padding: 10px 4px 0; }
+
+/* search */
+.xc-search { display: flex; align-items: center; gap: 14px; height: 29px; padding: 0 12px; color: #777; background: #fff; border: 1px solid #d5d0c9; border-radius: 8px; }
+.xc-search:focus-within { border-color: #ff8b22; }
+.xc-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 12px; }
+
+/* category chips */
+.xc-chips { display: flex; flex-wrap: wrap; gap: 9px; margin: 8px 0 7px; }
+.xc-chips button { min-height: 27px; padding: 4px 16px; color: #333; background: #fff; border: 1px solid #d5d0c9; border-radius: 20px; font-size: 11px; font-weight: 600; cursor: pointer; }
+.xc-chips button:hover { border-color: #ff8b22; }
+.xc-chips button[aria-pressed="true"] { color: #fff; background: #ff8b22; border-color: #e66e0b; }
+
+/* cards */
+.xc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 11px; margin: 0; padding: 0; list-style: none; }
+.xc-card { display: flex; flex-direction: column; min-width: 0; padding: 6px 6px 11px; background: #fffdfb; border: 1px solid #d8d3cc; border-radius: 9px; }
+.xc-art { display: flex; align-items: center; justify-content: center; height: 76px; margin-bottom: 16px; overflow: hidden; border-radius: 7px; }
+.xc-art img { width: 100%; height: 100%; object-fit: contain; }
+.xc-card h2 { margin: 0 7px 1px; font-size: 12px; font-weight: 700; }
+.xc-card p { margin: 0 7px 16px; color: #6d6863; font-size: 11px; line-height: 1.1; }
+.xc-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding: 0 2px 0 7px; }
+.xc-foot strong { font-size: 13px; }
+.xc-foot button { width: 110px; min-height: 23px; color: #fff; background: #ff8b22; border: 0; border-radius: 5px; font-size: 11px; font-weight: 600; cursor: pointer; }
+.xc-foot button:hover { background: #ed7510; }
+.xc-foot button.is-added { background: #12994a; }
+
+.xc-empty { padding: 40px 16px; color: #5a5a5a; text-align: center; }
+
+.xc-page :focus-visible { outline: 2px solid #ff8b22; outline-offset: 2px; }
+
+/* bigger text on wide screens */
+@media (min-width: 1200px) {
+  .xc-art { height: 130px; }
+  .xc-art svg { width: 84px; height: 84px; }
+  .xc-card h2 { font-size: 16px; }
+  .xc-card p { font-size: 13.5px; line-height: 1.35; }
+  .xc-foot strong { font-size: 17px; }
+  .xc-foot button { width: 130px; min-height: 34px; font-size: 13px; }
+  .xc-search { height: 42px; }
+  .xc-search input, .xc-chips button { font-size: 13.5px; }
+}
+
+@media (max-width: 860px) {
+  .xc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .xc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .xc-hero { padding-top: 92px; }
+  .xc-nav { gap: 16px; }
+  .xc-foot { flex-direction: column; align-items: flex-start; }
+  .xc-foot button { width: 100%; }
+}
+
+@media (max-width: 420px) {
+  .xc-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Desktop: scale everything from the 911px-wide design.
+   To make it all smaller, raise 911 (for example to 1100). */
+@media (min-width: 861px) {
+  .xc-page { --u: calc(100vw / 911); padding: 0 calc(2 * var(--u)) calc(6 * var(--u)); }
+  .xc-hero { min-height: calc(166 * var(--u)); padding-top: calc(52 * var(--u)); border-radius: 0 0 calc(12 * var(--u)) calc(12 * var(--u)); }
+  .xc-logo { top: calc(3 * var(--u)); left: calc(8 * var(--u)); }
+  .xc-logo img { width: calc(120 * var(--u)); height: calc(76 * var(--u)); }
+  .xc-nav { top: calc(13 * var(--u)); right: calc(5 * var(--u)); gap: calc(34 * var(--u)); }
+  .xc-nav a { font-size: calc(13 * var(--u)); }
+  .xc-nav .xc-login { min-width: calc(96 * var(--u)); padding: calc(5 * var(--u)); border-radius: calc(6 * var(--u)); }
+  .xc-hero h1 { margin-bottom: calc(12 * var(--u)); font-size: calc(26 * var(--u)); }
+  .xc-hero p { font-size: calc(16 * var(--u)); }
+  .xc-body { max-width: none; padding: calc(10 * var(--u)) calc(3 * var(--u)) 0; }
+  .xc-search { height: calc(29 * var(--u)); gap: calc(14 * var(--u)); padding: 0 calc(12 * var(--u)); border-radius: calc(8 * var(--u)); }
+  .xc-search svg { width: calc(16 * var(--u)); height: calc(16 * var(--u)); }
+  .xc-search input { font-size: calc(11 * var(--u)); }
+  .xc-chips { gap: calc(9 * var(--u)); margin: calc(8 * var(--u)) 0 calc(7 * var(--u)); }
+  .xc-chips button { min-height: calc(26 * var(--u)); padding: 0 calc(15 * var(--u)); border-radius: calc(20 * var(--u)); font-size: calc(10.5 * var(--u)); }
+  .xc-grid { gap: calc(15 * var(--u)) calc(11 * var(--u)); }
+  .xc-card { padding: calc(5 * var(--u)) calc(5 * var(--u)) calc(11 * var(--u)); border-radius: calc(9 * var(--u)); }
+  .xc-art { height: calc(74 * var(--u)); margin-bottom: calc(17 * var(--u)); border-radius: calc(7 * var(--u)); }
+  .xc-art svg { width: calc(56 * var(--u)); height: calc(56 * var(--u)); }
+  .xc-art img { object-fit: cover; }
+  .xc-card h2 { margin: 0 calc(7 * var(--u)); font-size: calc(11.5 * var(--u)); }
+  .xc-card p { margin: 0 calc(7 * var(--u)) calc(17 * var(--u)); font-size: calc(10.5 * var(--u)); line-height: 1.1; }
+  .xc-foot { padding: 0 calc(2 * var(--u)) 0 calc(7 * var(--u)); }
+  .xc-foot strong { font-size: calc(13 * var(--u)); }
+  .xc-foot button { width: calc(109 * var(--u)); min-height: calc(23 * var(--u)); border-radius: calc(5 * var(--u)); font-size: calc(10.5 * var(--u)); }
+}
